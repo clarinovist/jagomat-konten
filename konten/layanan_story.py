@@ -1,6 +1,6 @@
 """Story Instagram: satu baris per tanggal, dibuat saat pertama kali diisi."""
 
-from . import db, layanan_pengaturan
+from . import db, layanan_aturan
 from . import validasi as v
 
 SPEK_STORY = {
@@ -15,7 +15,7 @@ SPEK_STORY = {
 def pastikan_baris(con, tgl: str) -> None:
     """Di dalam transaksi pemanggil. Baris baru memakai jam dan tema bawaan hari itu."""
     if not con.execute("SELECT 1 FROM story WHERE tgl = ?", (tgl,)).fetchone():
-        db.sisipkan(con, "story", {"tgl": tgl, **layanan_pengaturan.bawaan_story(con, tgl)})
+        db.sisipkan(con, "story", {"tgl": tgl, **layanan_aturan.bawaan_story(con, tgl)})
 
 
 def ubah(con, tgl: str, data: dict) -> None:

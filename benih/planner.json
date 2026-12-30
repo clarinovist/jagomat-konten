@@ -223,21 +223,24 @@
    "judul": "Cara Mama dulu dan cara sekarang",
    "catatan": "Satu soal yang sama, dua cara menghitung.",
    "bentuk": "feed",
-   "asal": "Claude"
+   "asal": "Claude",
+   "kelompok": "Drama belajar"
   },
   {
    "jenis": "ide",
    "judul": "Main dulu atau satu soal 5 menit",
    "catatan": "Ajakan ringan untuk sore hari.",
    "bentuk": "reels",
-   "asal": "Claude"
+   "asal": "Claude",
+   "kelompok": "Drama belajar"
   },
   {
    "jenis": "ide",
    "judul": "Bekal berisi teka-teki",
    "catatan": "Secarik kertas berisi satu soal di kotak bekal.",
    "bentuk": "reels",
-   "asal": "Claude"
+   "asal": "Claude",
+   "kelompok": "Soal tebak"
   }
  ],
  "kampanye": {

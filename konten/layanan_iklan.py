@@ -1,6 +1,6 @@
 """Bahan iklan: teks dan dua slot berkas (feed, tegak)."""
 
-from . import berkas, db, layanan_pengaturan
+from . import berkas, db, layanan_aturan
 from . import validasi as v
 from .galat import tidak_ada
 
@@ -17,10 +17,9 @@ SPEK_IKLAN = {
 
 
 def sisipkan(con, data: dict) -> int:
-    """Di dalam transaksi pemanggil. link yang tidak dikirim diambil dari pengaturan."""
+    """Di dalam transaksi pemanggil. link dan tombol yang tidak dikirim diambil dari aturan iklan."""
     bersih = v.bersihkan(data, SPEK_IKLAN, wajib=("judul",))
-    bawaan = {"link": layanan_pengaturan.tersimpan(con)["iklan"]["link"]}
-    return db.sisipkan(con, "iklan", {**bawaan, **bersih})
+    return db.sisipkan(con, "iklan", {**layanan_aturan.bawaan_iklan(con), **bersih})
 
 
 def buat(con, data: dict) -> None:

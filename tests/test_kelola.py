@@ -67,7 +67,8 @@ class TesImpor(KasusCli):
                         "caption": "c", "berkas": [str(self.dasar / "v.mp4")],
                         "tayang": {"ig": {}, "tt": {"pin": "p tt", "berkas": ["a.png"]}}}],
             "story": [{"tgl": "2027-01-15", "jam": "11.00", "tema": "Kuis", "berkas": ["s.jpg"]}],
-            "bank": [{"jenis": "ide", "judul": "Ide", "asal": "Claude", "bentuk": "feed"}],
+            "bank": [{"jenis": "ide", "judul": "Ide", "asal": "Claude", "bentuk": "feed",
+                      "kelompok": "Soal tebak"}],
             "kampanye": {"nama": "Uji", "tujuan": "t", "pesan": ["a"]},
             "iklan": [{"judul": "Iklan", "pesan_ke": 1, "format": "Gambar", "feed": "a.png", "tegak": None}],
         }
@@ -90,6 +91,7 @@ class TesImpor(KasusCli):
         self.assertEqual("video/mp4", konten["berkas"][0]["tipe"])
         self.assertEqual("a.png", konten["tayang"]["tt"]["berkas"][0]["nama"])
         self.assertEqual("s.jpg", hasil["story"][0]["berkas"][0]["nama"])
+        self.assertEqual("Soal tebak", hasil["bank"][0]["kelompok"])
         self.assertEqual("a.png", hasil["iklan"][0]["berkas"]["feed"]["nama"])
         self.assertIsNone(hasil["iklan"][0]["berkas"]["tegak"])
         self.assertEqual(3, len(berkas), "a.png dipakai dua kali tetapi disalin sekali")

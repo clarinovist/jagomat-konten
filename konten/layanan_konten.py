@@ -2,7 +2,7 @@
 
 import re
 
-from . import berkas, db, layanan_pengaturan
+from . import berkas, db, layanan_aturan, syarat_tayang
 from . import validasi as v
 from .galat import Galat, tidak_ada
 
@@ -46,9 +46,9 @@ def _periksa_platform(bentuk: str, platform) -> None:
 
 def sisipkan(con, kolom: dict, platform: list) -> int:
     """Di dalam transaksi pemanggil. kolom sudah divalidasi dan memuat kode serta bentuk.
-    jam dan tags yang tidak dikirim diambil dari pengaturan."""
+    jam dan tags yang tidak dikirim diambil dari aturan jadwal."""
     _periksa_platform(kolom["bentuk"], platform)
-    bawaan = layanan_pengaturan.bawaan_konten(con, kolom["bentuk"])
+    bawaan = layanan_aturan.bawaan_konten(con, kolom["bentuk"])
     konten_id = db.sisipkan(con, "konten", {**bawaan, **kolom})
     for satu in dict.fromkeys(platform):
         db.sisipkan(con, "tayang", {"konten_id": konten_id, "platform": satu})
@@ -108,6 +108,7 @@ def atur_tayang(con, konten_id: int, platform: str, data: dict) -> None:
         pastikan_ada(con, konten_id)
         bentuk = con.execute("SELECT bentuk FROM konten WHERE id = ?", (konten_id,)).fetchone()["bentuk"]
         _periksa_platform(bentuk, (platform,))
+        syarat_tayang.periksa(con, konten_id, platform, bersih)
         sql = "INSERT OR IGNORE INTO tayang (konten_id, platform) VALUES (?, ?)"
         con.execute(sql, (konten_id, platform))
         db.perbarui(con, "tayang", bersih, {"konten_id": konten_id, "platform": platform})

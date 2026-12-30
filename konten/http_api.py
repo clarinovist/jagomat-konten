@@ -3,9 +3,10 @@
 import re
 from dataclasses import dataclass
 
-from . import auth, layanan_akun, layanan_angka, layanan_bank, layanan_berkas
+from . import auth, layanan_akun, layanan_angka, layanan_aturan, layanan_bank, layanan_berkas
 from . import layanan_evaluasi, layanan_iklan, layanan_insight, layanan_kampanye
-from . import layanan_konten, layanan_pengaturan, layanan_story
+from . import layanan_konten, layanan_story
+from .aturan_spek import FITUR
 
 NOMOR = r"([0-9]{1,15})"
 
@@ -119,6 +120,8 @@ RUTE_KONTEN = (
           _ubah(lambda p: layanan_berkas.lepas(p.con, p.aplikasi.penyimpanan, p.nomor))),
 )
 
+_ATURAN = f"/api/aturan/({'|'.join(FITUR)})"
+
 RUTE_LAIN = (
     _rute("POST", "/api/bank", _ubah(lambda p: layanan_bank.buat(p.con, p.saya, p.data)), "json"),
     _rute("PATCH", f"/api/bank/{NOMOR}",
@@ -131,11 +134,10 @@ RUTE_LAIN = (
           _ubah(lambda p: layanan_iklan.hapus(p.con, p.aplikasi.penyimpanan, p.nomor))),
     _rute("PATCH", "/api/kampanye",
           _ubah(lambda p: layanan_kampanye.ubah(p.con, p.saya, p.data)), "json"),
-    _rute("PATCH", "/api/pengaturan",
-          _ubah(lambda p: layanan_pengaturan.ubah(p.con, p.saya, p.data)), "json"),
+    _rute("PATCH", _ATURAN,
+          _ubah(lambda p: layanan_aturan.ubah(p.con, p.saya, p.args[0], p.data)), "json"),
+    _rute("DELETE", _ATURAN, _ubah(lambda p: layanan_aturan.setel_ulang(p.con, p.saya, p.args[0]))),
     _rute("PUT", "/api/pengikut", _ubah(lambda p: layanan_angka.catat_pengikut(p.con, p.data)), "json"),
-    _rute("PUT", "/api/target",
-          _ubah(lambda p: layanan_angka.atur_target(p.con, p.saya, p.data)), "json"),
     _rute("POST", "/api/evaluasi", _ubah(lambda p: layanan_evaluasi.buat(p.con, p.data)), "json"),
     _rute("DELETE", f"/api/evaluasi/{NOMOR}", _ubah(lambda p: layanan_evaluasi.hapus(p.con, p.nomor))),
 )

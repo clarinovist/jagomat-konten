@@ -11,6 +11,8 @@ Alamat kelak: https://konten.jagomat.id (belum dipasang). Tampilan acuan: `docs/
 - Story hanya Instagram, tiap hari, aset sendiri. Facebook ikut Instagram.
 - Status hanya: `Draf`, `Terjadwal`, `Sudah tayang`. Tidak ada cek Guru di dashboard.
 - Berkas di R2 (bukan Drive). Tanpa combo box; pakai tombol pilihan dan kalender kecil.
+- Aturan kerja disebar di tiap fitur dan boleh diubah tim. Terpusat hanya akun, tim, dan sambungan API.
+- Rentang waktu Home dan Evaluasi bisa dipilih: 1 minggu, 2 minggu, 1 bulan, 3 bulan, atau tanggal bebas.
 - Dana iklan hanya boleh disetujui peran `pemilik`. Token API (Claude) tidak boleh.
 
 ## Bentuk data
@@ -23,16 +25,51 @@ Platform: `ig` `tt` `yt`. Tanggal `YYYY-MM-DD` (WIB), jam `HH.MM`.
   konten:[{id,kode,bentuk:"reels"|"feed"|"soal",judul,tgl|null,jam,caption,pin,tags,catatan,berkas:[B],
            tayang:{ig?:{status,link,caption|null,pin|null,berkas:[B],insight:{...}|null}, tt?:..., yt?:...}}],
   story:[{tgl,jam,tema,catatan,status,link,berkas:[B],insight|null}],        // hanya hari yang tersimpan
-  bank:[{id,jenis:"ide"|"ref",judul,catatan,link,bentuk|null,platform|null,asal}],
+  bank:[{id,jenis:"ide"|"ref",judul,catatan,link,bentuk|null,platform|null,asal,kelompok:""|teks,dibuat:"YYYY-MM-DD"}],
   iklan:[{id,judul,pesan_ke,format,teks,judul_iklan,tombol,link,berkas:{feed:B|null,tegak:B|null}}],
   kampanye:{nama,tujuan,pesan:[..],dana_harian|null,lama_hari|null,status},
-  pengikut:{ig:[{tgl,jumlah}],tt:[..],yt:[..]}, target:{ig:n|null,tt:..,yt:..},
+  pengikut:{ig:[{tgl,jumlah}],tt:[..],yt:[..]},
   evaluasi:[{id,dari,sampai,kelompok:"ig"|"tt"|"yt"|"umum",konten_id|null,alasan,ide}] }
 B = {id,nama,tipe,ukuran,url:"/berkas/<id>"}
 ```
 `caption`/`pin`/`berkas` di `tayang` yang null/kosong berarti ikut milik konten.
 Insight: ig reach view like komen simpan bagi; tt view like komen simpan bagi; yt view like komen tonton(0-100) subs;
 story view balas ketuk. Bilangan >= 0 (tonton boleh desimal). Yang kosong tidak disimpan.
+
+## Aturan per fitur
+
+`/api/semua` memuat `aturan`, `aturan_diubah:{FITUR:{oleh,kapan}|null}`, `sambungan:{r2,instagram,tiktok,youtube,meta}` (semua false,
+baca saja), dan `penyimpanan:{terpakai_byte,jumlah}`. Hari = 0 (Senin) sampai 6 (Minggu). Nilai di bawah adalah bawaan.
+```
+aturan:{
+ home:{rentang:30 (7|14|30|90), target:{ig:null,tt:null,yt:null}, profil:{ig:"",tt:"",yt:""}, catat_hari:0},
+ jadwal:{bentuk:{reels:{jam:"19.00",tags:UMUM,hari:[1]},feed:{jam:"19.00",tags:UMUM,hari:[3]},soal:{jam:"16.00",tags:SOAL,hari:[2]}},
+   maks_per_hari:1 (1-10), ingat_draf:5 (0-30), syarat:{berkas:true,caption:true,pin:false,link:false}, maks_hashtag:5 (0-30),
+   kata_dihindari:["pasti","dijamin","menjamin","mendiagnosis lengkap","menemukan semua kelemahan","ditinjau Guru"],
+   pengingat:["Nyalakan label AI bila tokohnya buatan AI","Tidak ada nama, foto, atau nilai anak asli",
+              "Tulis (Percakapan rekaan) bila isi chat-nya dibuat sendiri"]},
+ story:{jam:"12.00", hari:[0,1,2,3,4,5,6], ingat_aset:3 (0-30), tema:[{tema,catatan} x7]},
+ evaluasi:{ukuran:{ig:"bagi",tt:"bagi",yt:"tonton"}, kali:1.5 (1-10), min_tayangan:500, min_konten:5 (1-100), baca_hari:7 (0-60),
+   hari:0, tawarkan_iklan:true},
+ bank:{kelompok:["Guru menjawab","Drama belajar","Komedi grup WA","Soal tebak"], stok:8 (0-1000), basi_hari:60 (1-365),
+   ide_wajib_catatan:false, ref_wajib_link:true, pengingat:"Tiru polanya, bukan gambar, musik, atau kalimatnya."},
+ iklan:{batas_harian:300000, link:"https://jagomat.id/daftar?dari=ig", tombol:"Daftar", pembeda:"pesan" (pesan|visual|judul),
+   lama_min:3 (1-30), kreatif_min:3 (0-20), target_biaya:25000, tinjau_biaya:75000} }
+```
+Ukuran: ig `bagi` (simpan+bagi per reach) `like` (per reach) `view`; tt `bagi` (per view) `like` (per view) `view`; yt `tonton` `subs` `view`.
+Siapa pun yang masuk (termasuk token) boleh mengubah, kecuali `iklan.batas_harian`: hanya pemilik (403). Kunci asing ditolak 400.
+Daftar diganti utuh, objek digabung per kunci. `oleh` = nama akun atau token.
+
+Ditegakkan server:
+- Konten, story, dan iklan baru memakai jam, tags, tema, link, dan tombol dari aturan bila kolomnya tidak dikirim. Yang lama tidak berubah.
+- PUT tayang dengan status `Terjadwal` (dari status lain) ditolak 400 bila syarat aktif tidak terpenuhi: berkas (milik platform atau konten),
+  caption, pin, jumlah hashtag > maks_hashtag, atau caption/pin memuat kata_dihindari (kata utuh, tanpa beda huruf besar/kecil).
+  Caption/pin yang ikut dikirim dalam permintaan yang sama dihitung. Pesan menyebut semua yang kurang. Status `Sudah tayang` hanya
+  menuntut link bila syarat.link aktif, karena yang sudah tayang adalah kenyataan. Impor tidak terkena syarat.
+- Bank: `catatan` wajib untuk ide baru bila ide_wajib_catatan; `link` wajib untuk referensi baru bila ref_wajib_link.
+- Persetujuan dana baru: dana_harian <= batas_harian, lama_hari >= lama_min, dan jumlah iklan yang feed serta tegaknya lengkap >= kreatif_min.
+
+Sisanya (kepadatan, hari tayang, pengingat, peringkat, stok, target biaya) hanya mengingatkan dan dihitung di tampilan.
 
 ## API
 
@@ -52,29 +89,18 @@ dengan 400/401/403/404/409/413/429.
 | POST /api/berkas?jenis=konten|story|iklan&ref=..&platform=..&slot=feed|tegak&nama=.. | badan = isi berkas mentah |
 | DELETE /api/berkas/ID | lepas berkas |
 | GET /berkas/ID (?unduh=1) | isi berkas, wajib masuk, dukung Range |
-| POST/PATCH/DELETE /api/bank(/ID) | {jenis,judul,catatan,link,bentuk,platform,asal} |
+| POST/PATCH/DELETE /api/bank(/ID) | {jenis,judul,catatan,link,bentuk,platform,asal,kelompok} |
 | POST/PATCH/DELETE /api/iklan(/ID) | kolom iklan |
 | PATCH /api/kampanye | {nama?,tujuan?,pesan?} siapa pun yang masuk; {dana_harian,lama_hari,status} hanya pemilik |
 | PUT /api/pengikut | {platform,tgl,jumlah} |
-| PUT /api/target | {platform,jumlah} hanya pemilik |
 | POST/DELETE /api/evaluasi(/ID) | {dari,sampai,kelompok,konten_id,alasan,ide} |
 | POST /api/sandi | {lama,baru}: ganti sandi sendiri; sesi lain milik akun itu dicabut |
 | GET /api/akun | hanya pemilik -> {akun:[{id,nama,peran,aktif,terakhir_masuk|null}]} |
 | POST /api/akun | hanya pemilik; {nama,peran,sandi} -> bentuk GET /api/akun |
 | PATCH /api/akun/ID | hanya pemilik; {peran?,aktif?,sandi?} -> bentuk GET /api/akun; ganti sandi, peran, atau nonaktif mencabut semua sesi akun itu |
 
-| PATCH /api/pengaturan | hanya pemilik; sebagian atau seluruh bentuk `pengaturan` di bawah |
-
-`/api/semua` juga memuat `penyimpanan:{terpakai_byte,jumlah}` dan
-```
-pengaturan:{ bawaan:{reels:{jam,tags},feed:{jam,tags},soal:{jam,tags}}, story_jam,
-  tema_story:[{tema,catatan} x7, Senin dulu], profil:{ig,tt,yt} (URL http/https atau ""),
-  iklan:{batas_harian, link}, sambungan:{r2:false,instagram:false,tiktok:false,youtube:false,meta:false} (baca saja) }
-```
-Isi bawaan: jam reels/feed 19.00, soal 16.00, story 12.00; tags reels/feed "#belajarmatematika #anaksd #orangtuasd #temanibelajar",
-soal "#soalmatematika #matematikasd #olimpiadematematika"; batas_harian 300000; link https://jagomat.id/daftar?dari=ig;
-tema story seperti mockup. Konten, story, dan iklan baru memakai bawaan ini bila kolomnya tidak dikirim; konten lama tidak berubah.
-`dana_harian` di atas `batas_harian` ditolak 400. Kunci API TIDAK diterima atau disimpan pada tahap ini.
+| PATCH /api/aturan/FITUR | FITUR = home, jadwal, story, evaluasi, bank, iklan. Sebagian atau seluruh bentuk fitur itu |
+| DELETE /api/aturan/FITUR | kembali ke bawaan (bagian khusus pemilik hanya ikut kembali bila yang meminta pemilik) |
 
 Akun: sandi 10-200 karakter, nama unik tanpa membedakan huruf besar/kecil. Pemilik aktif terakhir tidak bisa dinonaktifkan atau
 diturunkan (409). Token API tidak bisa memakai jalur akun dan sandi (403). Tidak ada pendaftaran umum dan tidak ada reset lewat email:

@@ -129,17 +129,13 @@ class TesStoryDanAngka(KasusServer):
         self.gagal(400, sari, "PATCH", "/api/story/2027-01-15", {"status": "x"})
         self.gagal(400, sari, "PUT", "/api/insight", {**data, "platform": "tt"})
 
-    def test_pengikut_target_evaluasi(self):
-        sari, bos = self.tim(), self.pemilik()
+    def test_pengikut_evaluasi(self):
+        sari = self.tim()
         data = {"platform": "tt", "tgl": "2027-01-02", "jumlah": 10}
         self.ok(sari, "PUT", "/api/pengikut", data)
         self.ok(sari, "PUT", "/api/pengikut", {**data, "tgl": "2027-01-01", "jumlah": 5})
         hasil = self.ok(sari, "PUT", "/api/pengikut", {**data, "jumlah": 12})
         self.assertEqual([5, 12], [p["jumlah"] for p in hasil["pengikut"]["tt"]])
-        target = {"platform": "ig", "jumlah": 1000}
-        self.gagal(403, sari, "PUT", "/api/target", target)
-        self.gagal(403, self.token(), "PUT", "/api/target", target)
-        self.assertEqual({"ig": 1000, "tt": None, "yt": None}, self.ok(bos, "PUT", "/api/target", target)["target"])
         self._evaluasi(sari)
 
     def _evaluasi(self, klien):

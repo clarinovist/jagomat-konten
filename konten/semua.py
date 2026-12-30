@@ -3,8 +3,11 @@
 import json
 from collections import defaultdict
 
-from . import berkas, db, layanan_pengaturan, waktu
+from . import berkas, db, layanan_aturan, waktu
 from .validasi import PLATFORM
+
+# Tahap ini belum ada sambungan apa pun, dan kunci API tidak diterima atau disimpan.
+SAMBUNGAN = ("r2", "instagram", "tiktok", "youtube", "meta")
 
 
 def semua(con, saya) -> dict:
@@ -20,9 +23,10 @@ def semua(con, saya) -> dict:
             "iklan": _iklan(con, lampiran),
             "kampanye": _kampanye(con),
             "pengikut": _pengikut(con),
-            "target": _target(con),
             "evaluasi": _baris(con, "SELECT * FROM evaluasi ORDER BY sampai DESC, id DESC"),
-            "pengaturan": layanan_pengaturan.baca(con),
+            "aturan": layanan_aturan.baca_semua(con),
+            "aturan_diubah": layanan_aturan.diubah(con),
+            "sambungan": {nama: False for nama in SAMBUNGAN},
             "penyimpanan": berkas.pemakaian(con),
         }
 
@@ -109,8 +113,3 @@ def _pengikut(con) -> dict:
     for b in con.execute("SELECT * FROM pengikut ORDER BY tgl"):
         hasil[b["platform"]].append({"tgl": b["tgl"], "jumlah": b["jumlah"]})
     return hasil
-
-
-def _target(con) -> dict:
-    isi = {b["platform"]: b["jumlah"] for b in con.execute("SELECT * FROM target")}
-    return {p: isi.get(p) for p in PLATFORM}

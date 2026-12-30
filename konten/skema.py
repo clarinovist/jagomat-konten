@@ -37,7 +37,8 @@ ISI = (
     """CREATE TABLE bank (
         id INTEGER PRIMARY KEY AUTOINCREMENT, jenis TEXT NOT NULL CHECK (jenis IN ('ide','ref')),
         judul TEXT NOT NULL, catatan TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '',
-        bentuk TEXT, platform TEXT, asal TEXT NOT NULL DEFAULT '')""",
+        bentuk TEXT, platform TEXT, asal TEXT NOT NULL DEFAULT '', kelompok TEXT NOT NULL DEFAULT '',
+        dibuat TEXT NOT NULL)""",
     """CREATE TABLE iklan (
         id INTEGER PRIMARY KEY AUTOINCREMENT, judul TEXT NOT NULL, pesan_ke INTEGER NOT NULL DEFAULT 1,
         format TEXT NOT NULL DEFAULT 'Gambar', teks TEXT NOT NULL DEFAULT '',
@@ -50,10 +51,9 @@ LAIN = (
         pesan TEXT NOT NULL DEFAULT '[]', dana_harian INTEGER, lama_hari INTEGER,
         status TEXT NOT NULL DEFAULT 'Menunggu dana')""",
     "INSERT INTO kampanye (id) VALUES (1)",
-    "CREATE TABLE pengaturan (id INTEGER PRIMARY KEY CHECK (id = 1), isi TEXT NOT NULL)",
+    "CREATE TABLE aturan (fitur TEXT PRIMARY KEY, isi TEXT NOT NULL, oleh TEXT NOT NULL, kapan TEXT NOT NULL)",
     """CREATE TABLE pengikut (platform TEXT NOT NULL, tgl TEXT NOT NULL, jumlah INTEGER NOT NULL,
         PRIMARY KEY (platform, tgl))""",
-    "CREATE TABLE target (platform TEXT PRIMARY KEY, jumlah INTEGER)",
     """CREATE TABLE evaluasi (
         id INTEGER PRIMARY KEY AUTOINCREMENT, dari TEXT NOT NULL, sampai TEXT NOT NULL, kelompok TEXT NOT NULL,
         konten_id INTEGER REFERENCES konten(id), alasan TEXT NOT NULL DEFAULT '', ide TEXT NOT NULL DEFAULT '')""",
