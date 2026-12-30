@@ -1,5 +1,4 @@
-"""Penyimpanan berkas di disk. Antarmukanya (simpan, buka, hapus) sengaja kecil supaya
-kelak bisa diganti R2."""
+"""Penyimpanan berkas di disk, sumber utama. R2 hanya salinan (lihat sambung_r2)."""
 
 import os
 import re
@@ -28,6 +27,20 @@ class PenyimpananLokal:
             sementara.unlink(missing_ok=True)
             raise
         return kunci, ukuran
+
+    def pulihkan(self, kunci: str, ukuran: int, tulis) -> None:
+        """Isi lagi berkas yang hilang. tulis(berkas) mengisinya; ukuran yang salah ditolak."""
+        sementara = self._akar / f".tmp-{secrets.token_hex(16)}"
+        try:
+            with open(sementara, "xb") as berkas:
+                tulis(berkas)
+                berkas.flush()
+                os.fsync(berkas.fileno())
+            if sementara.stat().st_size != ukuran:
+                raise ValueError("ukuran berkas tidak cocok")
+            os.replace(sementara, self._jalur(kunci))
+        finally:
+            sementara.unlink(missing_ok=True)
 
     def buka(self, kunci: str, offset: int = 0):
         berkas = open(self._jalur(kunci), "rb")

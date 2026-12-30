@@ -77,7 +77,17 @@ def _kepala_berkas(baris, unduh: bool) -> tuple:
     )
 
 
-def kirim_berkas(penangan, con, penyimpanan, berkas_id: int, unduh: bool) -> None:
+def _buka(penyimpanan, baris, awal: int, pulihkan):
+    """Berkas yang hilang di disk dicoba diambil dari salinannya dulu."""
+    try:
+        return penyimpanan.buka(baris["kunci"], awal)
+    except FileNotFoundError:
+        if not pulihkan(baris["kunci"], baris["ukuran"]):
+            raise tidak_ada("Isi berkas") from None
+    return penyimpanan.buka(baris["kunci"], awal)
+
+
+def kirim_berkas(penangan, con, penyimpanan, berkas_id: int, unduh: bool, pulihkan) -> None:
     baris = con.execute("SELECT * FROM berkas WHERE id = ?", (berkas_id,)).fetchone()
     if not baris:
         raise tidak_ada("Berkas")
@@ -92,11 +102,7 @@ def kirim_berkas(penangan, con, penyimpanan, berkas_id: int, unduh: bool) -> Non
     header = (*_kepala_berkas(baris, unduh), ("Content-Length", str(akhir - awal + 1)))
     if rentang:
         header = (*header, ("Content-Range", f"bytes {awal}-{akhir}/{ukuran}"))
-    try:
-        sumber = penyimpanan.buka(baris["kunci"], awal)
-    except FileNotFoundError:
-        raise tidak_ada("Isi berkas") from None
-    with sumber:
+    with _buka(penyimpanan, baris, awal, pulihkan) as sumber:
         penangan.mulai_balasan(206 if rentang else 200, header)
         _alirkan(penangan, sumber, akhir - awal + 1)
 

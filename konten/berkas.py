@@ -29,10 +29,11 @@ def lepas(con, syarat: str, nilai: tuple) -> list[str]:
 
 def bersihkan(con, penyimpanan, kunci: list[str]) -> None:
     """Panggil SETELAH transaksi berhasil: hapus berkas fisik yang tidak dipakai baris mana pun,
-    beserta gambar kecilnya."""
+    beserta gambar kecilnya. Kuncinya diantrekan supaya salinan di R2 ikut dihapus."""
     for satu in set(kunci):
         if not con.execute("SELECT 1 FROM berkas WHERE kunci = ?", (satu,)).fetchone():
             con.execute("DELETE FROM mini WHERE kunci = ?", (satu,))
+            con.execute("INSERT OR IGNORE INTO r2_hapus (kunci) VALUES (?)", (satu,))
             penyimpanan.hapus(satu)
 
 

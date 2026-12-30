@@ -11,7 +11,7 @@ from pathlib import Path
 
 from konten import auth, db, layanan_akun
 from konten.aplikasi import buat_server
-from konten.konfig import Konfig
+from konten.konfig import BatasUnggah, Konfig
 
 SANDI = secrets.token_urlsafe(12)
 SANDI_BARU = secrets.token_urlsafe(12)
@@ -69,13 +69,17 @@ class KasusServer(unittest.TestCase):
         (statis / "index.html").write_text("<!doctype html><title>Masuk</title>")
         (statis / "js" / "app.js").write_text("export const a = 1;")
         (self.dasar / "rahasia.js").write_text("RAHASIA")
-        isian = {"port": 0, "catat_log": False, "batas_unggah": 64 * 1024, **self.pengaturan_konfig}
+        isian = {"port": 0, "catat_log": False, "batas_unggah": BatasUnggah(64 * 1024, 64 * 1024), **self.pengaturan_konfig}
         self.konfig = Konfig(data=self.dasar / "data", statis=statis, **isian)
-        self.server = buat_server(self.konfig)
+        self.server = buat_server(self.konfig, **self.argumen_server())
         utas = threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01})
         utas.start()
         self.addCleanup(self._matikan, utas)
         self.anonim = Klien(self.server.server_address[1])
+
+    def argumen_server(self) -> dict:
+        """Argumen tambahan buat_server, mis. kunci sambungan dan jaringan tiruan."""
+        return {}
 
     def _matikan(self, utas):
         self.server.shutdown()

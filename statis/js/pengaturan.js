@@ -3,6 +3,7 @@ import { esc, angka, ukuran } from './util.js';
 import { data, ui } from './keadaan.js';
 import { kepala, kolom, pil, tombol } from './komponen.js';
 import { tampilTim } from './akun.js';
+import { daftarSambungan } from './sambungan.js';
 
 const BAGIAN = [['saya', 'Akun saya'], ['tim', 'Tim'], ['sambung', 'Sambungan']];
 export const pemilik = () => data().saya.peran === 'pemilik';
@@ -33,19 +34,10 @@ function hakAkses() {
     <tbody>${baris}</tbody></table>`;
 }
 
-const LAYANAN = [
-  ['r2', 'Cloudflare R2', 'Menyimpan gambar dan video'], ['instagram', 'Instagram', 'Mengambil insight dan followers'],
-  ['tiktok', 'TikTok', 'Mengambil tayangan video'], ['youtube', 'YouTube', 'Mengambil insight video soal'],
-  ['meta', 'Meta Ads', 'Menyiapkan kampanye dan mengambil hasil iklan'],
-];
-
 function sambungan() {
-  const status = data().sambungan ?? {};
-  const baris = LAYANAN.map(([k, nama, guna]) => `<div><span><b>${nama}</b><small>${guna}</small></span>
-    ${status[k] ? pil('Sudah', 'Tersambung') : pil('', 'Belum tersambung')}</div>`).join('');
   const simpan = data().penyimpanan;
   const pakai = simpan ? `<p class="mt18"><b>${angka(simpan.jumlah)} berkas</b>, ruang terpakai ${ukuran(simpan.terpakai_byte)}.</p>` : '';
-  return `${judul('Sambungan', 'Kunci dimasukkan oleh Pemilik setelah masing-masing siap disambungkan')}<div class="atr">${baris}</div>${pakai}`;
+  return `${judul('Sambungan', 'Kunci dipasang Pemilik di server, tidak lewat halaman ini.')}${daftarSambungan()}${pakai}`;
 }
 
 const isiBagian = { saya: akunSaya, tim: () => tampilTim() + hakAkses(), sambung: sambungan };

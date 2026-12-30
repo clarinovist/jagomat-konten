@@ -24,7 +24,7 @@ def ubah(con, saya, data: dict) -> None:
         raise Galat(403, "Hanya Pemilik yang boleh mengubah dana dan status kampanye.")
     bersih = v.bersihkan(data, SPEK_KAMPANYE)
     if bersih.get("status") == "Jalan":
-        raise Galat(409, "Iklan belum bisa dijalankan: Meta belum tersambung.")
+        raise Galat(409, "Iklan tidak bisa dijalankan dari dashboard ini.")
     with db.transaksi(con):
         _periksa_batas(con, bersih)
         _periksa_persetujuan(con, bersih)

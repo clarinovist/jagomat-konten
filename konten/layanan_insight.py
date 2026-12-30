@@ -43,6 +43,34 @@ def catat(con, data: dict) -> None:
         catat_satu(con, bersih)
 
 
+def _gabungan(con, sasaran: dict, baru: dict) -> dict | None:
+    """Nilai terakhir ditimpa hanya oleh yang benar-benar didapat; kosong dan 0 tidak
+    menghapus angka yang sudah ada. None bila tidak ada yang layak dicatat."""
+    syarat = " AND ".join(f"{k} = ?" for k in sasaran)
+    sql = f"SELECT nilai FROM insight WHERE {syarat} ORDER BY dicatat DESC, id DESC LIMIT 1"
+    baris = con.execute(sql, tuple(sasaran.values())).fetchone()
+    lama = json.loads(baris["nilai"]) if baris else {}
+    didapat = {k: v for k, v in baru.items() if v is not None and (v != 0 or not lama.get(k))}
+    return {**lama, **didapat} if didapat else None
+
+
+def gabung_konten(con, konten_id: int, platform: str, baru: dict) -> None:
+    """Angka otomatis dari platform; kolom yang diisi manual (mis. tonton, subs) dipertahankan."""
+    sasaran = {"konten_id": konten_id, "platform": platform}
+    with db.transaksi(con):
+        isi = _gabungan(con, sasaran, baru)
+        if isi is not None:
+            _simpan(con, sasaran, isi)
+
+
+def gabung_story(con, tgl: str, baru: dict) -> None:
+    with db.transaksi(con):
+        isi = _gabungan(con, {"story_tgl": tgl}, baru)
+        if isi is not None:
+            pastikan_baris(con, tgl)
+            _simpan(con, {"story_tgl": tgl}, isi)
+
+
 def _catat_konten(con, bersih: dict) -> None:
     konten_id = v.bulat(1)("ref", bersih["ref"])
     platform = bersih.get("platform")

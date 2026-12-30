@@ -4,6 +4,7 @@ import { data, ui } from './keadaan.js';
 import { cariIklan, asetIklanLengkap } from './model.js';
 import { kepala, kolom, kosong, media, mediaKecil, pil, pilihan, tautanKembali, tombol, tombolAturan } from './komponen.js';
 import { areaUnggah } from './berkas.js';
+import { catatanTayang, hasilIklan, metaTersambung } from './sambungan.js';
 
 export const DANA_PILIHAN = [100000, 200000, 300000];
 export const LAMA_PILIHAN = [3, 5, 7];
@@ -72,7 +73,7 @@ function kartuKampanye() {
   const bisaPilih = pemilik() && k.status !== DISETUJUI;
   return `<section class="kartu kampanye"><div class="kepala rapat"><div><h2>${esc(k.nama || 'Kampanye')}</h2>
     <small>${esc(k.tujuan || '')}</small></div>${pil(k.status === DISETUJUI ? 'Sudah' : 'kurang', esc(k.status))}</div>
-    <p class="mt12"><b>Belum tersambung ke Meta, jadi iklan belum tayang.</b></p>${kartuPesan(k)}
+    <p class="mt12"><b>${catatanTayang()}</b></p>${kartuPesan(k)}
     <small>Uji ini membedakan ${PEMBEDA[data().aturan.iklan.pembeda]} saja, yang lain dibuat sama.</small>
     <div class="aksi">${tombol({ aksi: 'kampanye-ubah', isi: 'Ubah kampanye', kelas: 'tombol salin' })}</div>
     ${bisaPilih ? `<div class="mt18">${pilihanDana(k)}</div>` : ''}${totalDana(k)}</section>`;
@@ -90,8 +91,9 @@ function daftarKreatif() {
 
 function hasil() {
   const { target_biaya: target, tinjau_biaya: tinjau } = data().aturan.iklan;
-  return `<section class="kartu"><h2>Hasil</h2><small>Target biaya per akun baru ${rupiah(target)}. Ditinjau bila terpakai ${rupiah(tinjau)} tanpa hasil.</small>
-    <div class="mt12">${kosong('Belum ada hasil', 'Hasil muncul setelah Meta tersambung dan iklan tayang.')}</div></section>`;
+  return `<section class="kartu"><h2>${metaTersambung() ? 'Hasil 30 hari terakhir' : 'Hasil'}</h2>
+    <small>Target biaya per akun baru ${rupiah(target)}. Ditinjau bila terpakai ${rupiah(tinjau)} tanpa hasil.</small>
+    <div class="mt12">${hasilIklan()}</div></section>`;
 }
 
 function slot(a, nama, judul, rasio, butuh) {

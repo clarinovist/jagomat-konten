@@ -7,6 +7,7 @@ from . import auth, layanan_akun, layanan_angka, layanan_aturan, layanan_bank, l
 from . import layanan_evaluasi, layanan_iklan, layanan_insight, layanan_kampanye
 from . import layanan_konten, layanan_mini, layanan_story, layanan_ulang, pustaka
 from .aturan_spek import FITUR
+from .galat import Galat
 
 NOMOR = r"([0-9]{1,15})"
 
@@ -89,6 +90,21 @@ def _unggah(p):
     a = p.aplikasi
     badan = p.penangan.wajib_badan()
     layanan_berkas.unggah(p.con, a.penyimpanan, a.konfig.batas_unggah, p.query, badan)
+    if a.latar:
+        a.latar.minta_r2()
+
+
+def _sambungan(aksi=None):
+    """Hanya Pemilik yang masuk lewat sesi (bukan tim, bukan token). Membalas status sambungan."""
+
+    def jalankan(p: Permintaan) -> Balasan:
+        if p.saya.peran != "pemilik" or not p.saya.sesi_hash:
+            raise Galat(403, "Hanya Pemilik yang boleh melakukan ini.")
+        if aksi:
+            aksi(p)
+        return Balasan(p.aplikasi.sambungan.tampil(p.con))
+
+    return jalankan
 
 
 def _mini(p):
@@ -154,7 +170,13 @@ RUTE_LAIN = (
     _rute("DELETE", f"/api/evaluasi/{NOMOR}", _ubah(lambda p: layanan_evaluasi.hapus(p.con, p.nomor))),
 )
 
-RUTE = (*RUTE_AKUN, *RUTE_KONTEN, *RUTE_LAIN)
+RUTE_SAMBUNGAN = (
+    _rute("GET", "/api/sambungan", _sambungan()),
+    _rute("POST", "/api/sambungan/(r2|youtube|instagram|meta)/ambil",
+          _sambungan(lambda p: p.aplikasi.sambungan.ambil_sekarang(p.args[0]))),
+)
+
+RUTE = (*RUTE_AKUN, *RUTE_KONTEN, *RUTE_LAIN, *RUTE_SAMBUNGAN)
 
 
 def cari(metode: str, jalur: str) -> tuple[Rute | None, tuple]:

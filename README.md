@@ -18,9 +18,12 @@ Lupa sandi: `python3 kelola.py sandi NAMA`. Akun tim dibuat dari halaman Pengatu
 
 ## Data
 
-Semua ada di `data/` (tidak masuk Git): `konten.db` dan `berkas/`. Cadangan harus memuat keduanya. Selagi server
+Semua ada di `data/` (tidak masuk Git): `konten.db`, `berkas/`, dan `token-instagram.json` (bila Instagram dipasang).
+Cadangan harus memuat basis data dan berkas; bila R2 tersambung, salinannya dibuat otomatis. Selagi server
 berjalan, salin basis data dengan `sqlite3 data/konten.db ".backup 'tujuan.db'"`, bukan dengan `cp`.
 Jangan mengunggah foto, suara, atau data anak dan orang tua.
+
+Batas unggah: gambar 10 MB, video 50 MB (`KONTEN_MAKS_GAMBAR_MB`, `KONTEN_MAKS_VIDEO_MB`). Berlaku juga untuk `kelola.py impor`.
 
 ## Tes
 
@@ -30,7 +33,13 @@ Jangan mengunggah foto, suara, atau data anak dan orang tua.
 
 Lihat [docs/PASANG.md](docs/PASANG.md). Benih menunjuk ke berkas di laptop, jadi impor dijalankan di laptop lalu `data/` disalin.
 
+## Sambungan
+
+Cloudflare R2 (salinan berkas dan basis data), YouTube, Instagram, dan Meta Ads (hanya membaca). Kunci dipasang Pemilik di
+server lewat `rahasia.env`, bukan lewat web: [docs/SAMBUNGAN.md](docs/SAMBUNGAN.md). Tanpa kunci, semuanya tetap bisa
+diisi manual. Mencoba di laptop: variabel yang sama dibaca dari environment saat `server.py` dijalankan.
+
 ## Belum ada
 
-Penyimpanan R2, sambungan Instagram, TikTok, YouTube, dan Meta. "Setujui dana" hanya mencatat keputusan Pemilik;
-tidak ada iklan yang berjalan dari sini.
+Sambungan TikTok (angkanya diisi manual). "Setujui dana" hanya mencatat keputusan Pemilik; tidak ada iklan yang
+dibuat atau dijalankan dari sini.

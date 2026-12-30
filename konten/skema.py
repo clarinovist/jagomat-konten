@@ -3,7 +3,7 @@
 from . import db
 from .konfig import Konfig
 
-VERSI = 1
+VERSI = 2
 
 AKUN = (
     """CREATE TABLE pengguna (
@@ -71,6 +71,19 @@ LAIN = (
 )
 
 
+# Versi 2: status sambungan dan antrean hapus di R2. Hanya menambah tabel.
+SAMBUNGAN = (
+    """CREATE TABLE sambungan (
+        nama TEXT PRIMARY KEY, keadaan TEXT NOT NULL DEFAULT '', identitas TEXT NOT NULL DEFAULT '',
+        berhasil TEXT, galat TEXT NOT NULL DEFAULT '', peringatan TEXT NOT NULL DEFAULT '',
+        data TEXT NOT NULL DEFAULT '{}')""",
+    "CREATE TABLE r2_hapus (kunci TEXT PRIMARY KEY)",
+)
+
+# MIGRASI[n] menaikkan versi n menjadi n + 1.
+MIGRASI = ((*AKUN, *ISI, *LAIN), SAMBUNGAN)
+
+
 def siapkan(konfig: Konfig) -> None:
     konfig.data.mkdir(parents=True, exist_ok=True, mode=0o700)
     konfig.dir_berkas.mkdir(exist_ok=True, mode=0o700)
@@ -86,6 +99,7 @@ def _naikkan(con) -> None:
         raise RuntimeError(f"Basis data versi {versi} lebih baru daripada kode (versi {VERSI}).")
     if versi == VERSI:
         return
-    for pernyataan in (*AKUN, *ISI, *LAIN):
-        con.execute(pernyataan)
+    for langkah in MIGRASI[versi:VERSI]:
+        for pernyataan in langkah:
+            con.execute(pernyataan)
     con.execute(f"PRAGMA user_version = {VERSI}")

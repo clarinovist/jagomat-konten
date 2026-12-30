@@ -8,6 +8,7 @@ import sys
 from konten.aplikasi import buat_server
 from konten.galat import Galat
 from konten.konfig import dari_env
+from konten.kunci_env import dari_env as kunci_dari_env
 
 
 def _berhenti(*_):
@@ -18,7 +19,7 @@ def _berhenti(*_):
 def main() -> int:
     try:
         konfig = dari_env(os.environ)
-        server = buat_server(konfig)
+        server = buat_server(konfig, kunci_dari_env(os.environ), latar=True)
     except (Galat, OSError, RuntimeError) as galat:
         print(f"Server tidak bisa dijalankan: {galat}", file=sys.stderr)
         return 1

@@ -2,6 +2,7 @@
 
 import re
 import sys
+import threading
 import traceback
 from dataclasses import dataclass
 from http.server import ThreadingHTTPServer
@@ -11,10 +12,14 @@ from . import auth, db, http_api, layanan_mini, skema
 from .galat import Galat, tidak_ada
 from .http_berkas import kirim_berkas, kirim_statis
 from .http_dasar import PenanganDasar
+from .jaringan import Jaringan
 from .konfig import Konfig
+from .konteks_sambungan import Konteks
+from .layanan_sambungan import LayananSambungan
 from .pembatas import Pembatas
 from .penyimpanan import PenyimpananLokal
 from .semua import semua, tafsir_sejak
+from .tugas_latar import TugasLatar
 
 
 @dataclass(frozen=True)
@@ -22,6 +27,8 @@ class Aplikasi:
     konfig: Konfig
     penyimpanan: PenyimpananLokal
     pembatas: Pembatas
+    sambungan: LayananSambungan
+    latar: TugasLatar | None = None
 
 
 class Penangan(PenanganDasar):
@@ -83,7 +90,10 @@ class Penangan(PenanganDasar):
             isian = {k: v[0] for k, v in parse_qs(query, keep_blank_values=True).items()}
             sejak = tafsir_sejak(isian)  # sebelum aksi: query salah tidak boleh mengubah apa pun
             balasan = rute.aksi(http_api.Permintaan(self, con, saya, data, args, isian))
-            hasil = semua(con, saya, sejak) if balasan.data is None else balasan.data
+            hasil = balasan.data
+            if hasil is None:
+                aplikasi = self.server.aplikasi
+                hasil = semua(con, saya, sejak, aplikasi.sambungan.tersambung(con), aplikasi.konfig.batas_unggah)
         self.kirim_json(200, hasil, balasan.header)
 
     def _berkas(self, jalur, query):
@@ -97,7 +107,8 @@ class Penangan(PenanganDasar):
                 self._mini(con, int(cocok.group(1)))
                 return
             unduh = parse_qs(query).get("unduh") == ["1"]
-            kirim_berkas(self, con, aplikasi.penyimpanan, int(cocok.group(1)), unduh)
+            kirim_berkas(self, con, aplikasi.penyimpanan, int(cocok.group(1)), unduh,
+                         aplikasi.sambungan.pulihkan_berkas)
 
     def _mini(self, con, berkas_id: int):
         """no-cache karena gambar kecil bisa diganti di alamat yang sama."""
@@ -112,12 +123,29 @@ class Server(ThreadingHTTPServer):
         self.aplikasi = aplikasi
         super().__init__((aplikasi.konfig.host, aplikasi.konfig.port), Penangan)
 
+    def server_close(self):
+        super().server_close()
+        self.aplikasi.sambungan.konteks.berhenti.set()
+        if self.aplikasi.latar:
+            self.aplikasi.latar.berhenti()
+
     def handle_error(self, request, client_address):
         jenis = sys.exception()
         if not isinstance(jenis, (ConnectionError, TimeoutError)):
             print(f"Galat koneksi: {type(jenis).__name__}", file=sys.stderr, flush=True)
 
 
-def buat_server(konfig: Konfig) -> Server:
+def buat_server(konfig: Konfig, isian: dict | None = None, jaringan=None,
+                latar: bool = False) -> Server:
+    """isian: kunci sambungan dari kunci_env.dari_env. latar=True menyalakan tarikan berkala."""
     skema.siapkan(konfig)
-    return Server(Aplikasi(konfig, PenyimpananLokal(konfig.dir_berkas), Pembatas()))
+    penyimpanan = PenyimpananLokal(konfig.dir_berkas)
+    konteks = Konteks(jaringan or Jaringan(), konfig.jalur_db, konfig.data, penyimpanan,
+                      threading.Event())
+    layanan = LayananSambungan(konteks, isian or {})
+    layanan.siapkan()
+    tugas = TugasLatar(layanan) if latar else None
+    server = Server(Aplikasi(konfig, penyimpanan, Pembatas(), layanan, tugas))
+    if tugas:
+        tugas.mulai()
+    return server

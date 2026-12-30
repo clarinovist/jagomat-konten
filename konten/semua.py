@@ -6,10 +6,10 @@ from datetime import timedelta
 from . import berkas, db, katalog, layanan_aturan, waktu
 from . import validasi as v
 from .hasil import TAYANG
+from .konfig import BatasUnggah
+from .sambungan_tampil import URUTAN as SAMBUNGAN
 from .validasi import PLATFORM
 
-# Tahap ini belum ada sambungan apa pun, dan kunci API tidak diterima atau disimpan.
-SAMBUNGAN = ("r2", "instagram", "tiktok", "youtube", "meta")
 HARI_JENDELA = 200
 KOLOM_KONTEN = ("id", "kode", "bentuk", "judul", "tgl", "jam", "caption", "pin", "tags", "catatan", "kelompok")
 KOLOM_TAYANG = ("status", "link", "caption", "pin", "alasan")
@@ -22,8 +22,9 @@ def tafsir_sejak(query: dict) -> str:
     return (waktu.sekarang().date() - timedelta(days=HARI_JENDELA)).isoformat()
 
 
-def semua(con, saya, sejak: str | None = None) -> dict:
-    """sejak sudah tervalidasi."""
+def semua(con, saya, sejak: str | None = None, tersambung: dict | None = None,
+          batas: BatasUnggah = BatasUnggah()) -> dict:
+    """sejak sudah tervalidasi. tersambung: {layanan: bool}; tanpa itu semuanya false."""
     sejak = sejak or tafsir_sejak({})
     with db.transaksi(con, tulis=False):
         kat = katalog.muat(con)
@@ -40,8 +41,9 @@ def semua(con, saya, sejak: str | None = None) -> dict:
             "evaluasi": _baris(con, "SELECT * FROM evaluasi ORDER BY sampai DESC, id DESC"),
             "aturan": layanan_aturan.baca_semua(con),
             "aturan_diubah": layanan_aturan.diubah(con),
-            "sambungan": {nama: False for nama in SAMBUNGAN},
+            "sambungan": tersambung or dict.fromkeys(SAMBUNGAN, False),
             "penyimpanan": berkas.pemakaian(con),
+            "batas_unggah": {"gambar": batas.gambar, "video": batas.video},
         }
 
 

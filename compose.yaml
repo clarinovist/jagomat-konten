@@ -10,6 +10,9 @@ services:
     environment:
       KONTEN_HTTPS: "1"
       KONTEN_PROXY: "1"
+    env_file: # kunci sambungan, terpisah dari .env; boleh belum ada (docs/SAMBUNGAN.md). Compose >= 2.24.
+      - path: ./rahasia.env
+        required: false
     volumes:
       - ./data:/data # pemilik folder di host: uid 10026, mode 700
     read_only: true

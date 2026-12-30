@@ -5,6 +5,7 @@ from pathlib import Path
 
 from . import berkas, db
 from .jenis_berkas import PANJANG_KEPALA, kenali
+from .konfig import BatasUnggah
 
 POTONGAN = 256 * 1024
 
@@ -12,7 +13,7 @@ POTONGAN = 256 * 1024
 class Penyalin:
     """Jalur yang sama disalin sekali saja selama satu impor."""
 
-    def __init__(self, con, penyimpanan, batas: int, dasar: Path, lapor):
+    def __init__(self, con, penyimpanan, batas: BatasUnggah, dasar: Path, lapor):
         self._con = con
         self._penyimpanan = penyimpanan
         self._batas = batas
@@ -67,7 +68,7 @@ class Penyalin:
             tipe = kenali(sumber.read(PANJANG_KEPALA))
             if not tipe:
                 raise ValueError("jenis berkas tidak didukung")
-            if jalur.stat().st_size > self._batas:
+            if jalur.stat().st_size > self._batas.untuk(tipe):
                 raise ValueError("berkas terlalu besar")
             sumber.seek(0)
             kunci, ukuran = self._penyimpanan.simpan(iter(lambda: sumber.read(POTONGAN), b""))

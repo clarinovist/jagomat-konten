@@ -1,5 +1,5 @@
 // Titik masuk: muat data, rute hash, gambar halaman, dan sebarkan peristiwa.
-import { data, baca, gambar, aturPenggambar, terapkan, ubahUI, setAkun, setPustaka, ui, simpanDraf } from './keadaan.js';
+import { data, baca, gambar, aturPenggambar, terapkan, ubahUI, setAkun, setSambungan, setPustaka, ui, simpanDraf } from './keadaan.js';
 import { ambilSemua, aturSaatSesiHabis } from './api.js';
 import { $, hapusGalat, galat, tandaElemen } from './aksi.js';
 import { aksi as aksiDialog, tutupDialog } from './dialog.js';
@@ -26,6 +26,7 @@ import { periksaJendela, sedangMundur } from './jendela.js';
 import * as pustakaAksi from './pustaka-aksi.js';
 import * as evaluasiKelompok from './evaluasi-kelompok.js';
 import * as akun from './akun.js';
+import * as sambungan from './sambungan.js';
 import { tampilKonten } from './konten.js';
 import { tampilIklan } from './iklan.js';
 import { tampilPengaturan } from './pengaturan.js';
@@ -54,7 +55,7 @@ const navigasi = {
 
 const gabung = (kunci) => Object.assign({}, ...[
   masuk, home, rentang, jadwal, dialogJadwal, kontenAksi, story, berkas, insight, evaluasi, bankAksi, iklanAksi,
-  aturanAksi, pengaturanAksi, akun, pustakaAksi, evaluasiKelompok,
+  aturanAksi, pengaturanAksi, akun, sambungan, pustakaAksi, evaluasiKelompok,
 ].map((m) => m[kunci] ?? {}));
 const AKSI = { ...gabung('aksi'), ...aksiDialog, ...navigasi };
 const FORMULIR = gabung('formulir');
@@ -134,6 +135,7 @@ async function muat() {
 async function sesudahMasuk() {
   perluMasuk = false;
   setAkun(null);
+  setSambungan(null);
   if (location.hash === '#masuk') history.replaceState(null, '', location.pathname);
   if (!data()) $('#isi').innerHTML = '';
   await muat();

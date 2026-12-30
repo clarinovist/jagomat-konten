@@ -7,6 +7,7 @@ from . import berkas, db
 from . import validasi as v
 from .galat import Galat, tidak_ada
 from .jenis_berkas import PANJANG_KEPALA, kenali
+from .konfig import MB, BatasUnggah
 from .layanan_iklan import SLOT, pastikan as pastikan_iklan
 from .layanan_konten import pastikan_ada, pastikan_tayang
 from .layanan_story import pastikan_baris
@@ -84,22 +85,24 @@ def _pasang(con, tujuan: Tujuan, lampiran: dict) -> list[str]:
     return []
 
 
-def _periksa_ukuran(panjang: int, batas: int) -> None:
+def _periksa_ukuran(panjang: int, batas: int, apa: str = "Berkas") -> None:
     if panjang > batas:
-        raise Galat(413, f"Berkas terlalu besar (paling besar {batas // (1024 * 1024)} MB).")
+        raise Galat(413, f"{apa} terlalu besar (paling besar {batas // MB} MB).")
     if panjang <= 0:
         raise Galat(400, "Berkas kosong.")
 
 
-def unggah(con, penyimpanan, batas: int, query: dict, aliran) -> None:
+def unggah(con, penyimpanan, batas: BatasUnggah, query: dict, aliran) -> None:
     """aliran punya read() dan panjang. Semua penolakan murah dilakukan sebelum menulis."""
     tujuan = tafsir_tujuan(query)
     _periksa_tujuan(con, tujuan)
-    _periksa_ukuran(aliran.panjang, batas)
+    _periksa_ukuran(aliran.panjang, batas.terbesar)  # sebelum badan dibaca
     kepala = _baca_kepala(aliran, aliran.panjang)
     tipe = kenali(kepala)
     if not tipe:
         raise Galat(400, "Jenis berkas tidak didukung. Pakai PNG, JPG, WEBP, MP4, atau MOV.")
+    apa = "Video" if tipe.startswith("video/") else "Gambar"
+    _periksa_ukuran(aliran.panjang, batas.untuk(tipe), apa)  # jenis dari isi, bukan dari nama
     kunci, ukuran = penyimpanan.simpan(_potongan(kepala, aliran, aliran.panjang))
     nama = berkas.nama_aman(query.get("nama", ""), tipe)
     try:

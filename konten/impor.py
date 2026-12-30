@@ -9,6 +9,7 @@ from . import layanan_story
 from . import validasi as v
 from .galat import Galat
 from .impor_berkas import Penyalin
+from .konfig import BatasUnggah
 
 PLATFORM_BAWAAN = {"reels": ("ig", "tt"), "feed": ("ig", "tt"), "soal": ("ig", "tt", "yt")}
 
@@ -134,7 +135,7 @@ def _bagian(con, salin: Penyalin, nama: str, daftar, masukkan, lapor) -> None:
     lapor(f"{nama}: {baru} ditambahkan, {lewat} sudah ada.")
 
 
-def impor(con, penyimpanan, batas: int, jalur: Path, lapor=print) -> int:
+def impor(con, penyimpanan, batas: BatasUnggah, jalur: Path, lapor=print) -> int:
     """Kembalikan jumlah masalah (0 = bersih)."""
     jalur = Path(jalur).expanduser()
     benih = _baca_benih(jalur)

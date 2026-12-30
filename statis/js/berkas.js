@@ -8,9 +8,14 @@ import { media, tombol } from './komponen.js';
 import { pastikanStory } from './simpan-story.js';
 import { esc } from './util.js';
 
-const BATAS_BYTE = 500 * 1024 * 1024;
+const MB = 1024 * 1024;
 const JEDA_UNDUH_MS = 600;
 const EKSTENSI = /\.(png|jpe?g|webp|mp4|mov)$/i;
+const EKSTENSI_VIDEO = /\.(mp4|mov)$/i;
+const SARAN = {
+  video: ['Video', 'Ekspor ulang di CapCut: 1080p, 30 fps, bitrate rendah.'],
+  gambar: ['Gambar', 'Simpan ulang sebagai JPG.'],
+};
 export const TERIMA = 'image/png,image/jpeg,image/webp,video/mp4,video/quicktime';
 
 const tombolHapus = (b) =>
@@ -46,14 +51,26 @@ export function areaUnggah({ tujuan, label, ket = '' }) {
   return `<label class="unggah${u ? ' sibuk' : ''}"><input type="file" data-ganti="unggah" data-kunci="${esc(kunci)}"
       data-jenis="${tujuan.jenis}" data-ref="${esc(tujuan.ref)}" data-pf="${tujuan.pf ?? ''}" data-slot="${tujuan.slot ?? ''}"
       accept="${TERIMA}"${tujuan.slot ? '' : ' multiple'}${u ? ' disabled' : ''}>
-    <span>${label}${ket ? `<br><small>${ket}</small>` : ''}</span></label>
+    <span>${label}${ket ? `<br><small>${ket}</small>` : ''}<br><small>${ketBatas()}</small></span></label>
     <div class="kemajuan" data-progres="${esc(kunci)}" role="status">${isiKemajuan(u)}</div>`;
 }
 
+/** Dibulatkan ke atas, supaya 50 MB lebih sedikit tidak tertulis "50 MB". */
+const tulisMB = (byte) => `${(Math.ceil((byte / MB) * 10) / 10).toLocaleString('id-ID')} MB`;
+
+function ketBatas() {
+  const { gambar: maksGambar, video } = data().batas_unggah;
+  return `Gambar maks ${tulisMB(maksGambar)}, video maks ${tulisMB(video)}.`;
+}
+
+/** Pemeriksaan awal supaya tidak menunggu unggahan yang pasti ditolak; server tetap penentunya. */
 function tolak(berkas) {
-  if (!EKSTENSI.test(berkas.name)) return 'jenisnya tidak didukung (png, jpg, webp, mp4, mov)';
-  if (berkas.size > BATAS_BYTE) return 'lebih dari 500 MB';
-  return null;
+  if (!EKSTENSI.test(berkas.name)) return 'Jenisnya tidak didukung (png, jpg, webp, mp4, mov).';
+  const jenis = EKSTENSI_VIDEO.test(berkas.name) ? 'video' : 'gambar';
+  const batas = data().batas_unggah[jenis];
+  if (berkas.size <= batas) return null;
+  const [nama, saran] = SARAN[jenis];
+  return `${nama} ini ${tulisMB(berkas.size)}. Batasnya ${tulisMB(batas)}. ${saran}`;
 }
 
 function tampilkanKemajuan(kunci, info) {
@@ -104,7 +121,7 @@ async function prosesUnggah(el) {
     setUnggahan(kunci, null);
     gambar();
   }
-  if (gagal.length) galat(`Gagal diunggah. ${gagal.join('; ')}`);
+  if (gagal.length) galat(`Gagal diunggah. ${gagal.join(' ')}`);
   else toast(`${berkas.length} berkas terunggah`);
 }
 

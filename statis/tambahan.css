@@ -18,6 +18,7 @@ button:disabled,input:disabled,textarea:disabled{cursor:default;opacity:.6}
 .hr button:disabled{opacity:.35}
 .pilih-kalender{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 #galat{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#fdecea;color:#8f2618;border:1px solid #f1b8ae;border-radius:12px;padding:10px 14px;margin-bottom:18px;font-weight:600}
+#galat button{flex:none}
 .pesan-galat{color:#8f2618;font-weight:600;background:#fdecea;border-radius:10px;padding:8px 12px}
 .pesan-galat:empty{display:none}
 dialog .pesan-galat{margin-top:14px}
@@ -47,7 +48,10 @@ nav .keluar{flex:none}
 .sandi-baru{display:block;font:600 19px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);border-radius:10px;padding:12px;overflow-wrap:anywhere;margin-top:12px}
 .tombol.bahaya{border-color:var(--koral);color:var(--koral)}
 .lebar860{max-width:860px}
+.atr .rinci{grid-column:1/-1;display:grid;gap:6px;justify-items:start;overflow-wrap:anywhere}
+.atr.sambung .rinci .tombol{margin-top:2px}
+dl.hasil-iklan{margin:0;grid-template-columns:repeat(4,minmax(0,1fr))}
 fieldset.polos{border:0;margin:0;padding:0;min-width:0}
 .baris small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 @media(max-width:820px){nav a.pengguna,nav .keluar{display:none}nav svg.logo{display:none}.pilih .hp{display:inline-flex}}
-@media(max-width:600px){dialog{width:calc(100vw - 16px);max-width:none;padding:14px}.hr{gap:2px}.kartu{padding:16px}.juara{gap:18px}}
+@media(max-width:600px){dl.hasil-iklan{grid-template-columns:repeat(2,minmax(0,1fr))}.atr.sambung>div{grid-template-columns:minmax(0,1fr)}dialog{width:calc(100vw - 16px);max-width:none;padding:14px}.hr{gap:2px}.kartu{padding:16px}.juara{gap:18px}}

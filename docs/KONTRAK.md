@@ -1,8 +1,7 @@
 # Kontrak teknis dashboard konten
 
 Satu proses Python (stdlib saja, 3.12+, tanpa paket pihak ketiga) + SQLite + berkas statis. Kelak satu kontainer
-di VPS yang sama dengan tim.jagomat.id. Tahap ini lokal: penyimpanan berkas di disk, R2 dan Meta menyusul.
-Alamat kelak: https://konten.jagomat.id (belum dipasang). Tampilan acuan: `docs/desain/mockup.html`. Bahasa kode, pesan, dan komentar: Indonesia.
+di VPS yang sama dengan tim.jagomat.id. Berkas utama di disk; R2 menyimpan salinannya. Alamat: https://konten.jagomat.id. Tampilan acuan: `docs/desain/mockup.html`. Bahasa kode, pesan, dan komentar: Indonesia.
 
 ## Keputusan Pemilik (30 Des 2026)
 
@@ -63,8 +62,8 @@ kalau tidak, `Belum dinilai` bila semua platformnya sudah tayang; selain itu nul
 
 ## Aturan per fitur
 
-`/api/semua` memuat `aturan`, `aturan_diubah:{FITUR:{oleh,kapan}|null}`, `sambungan:{r2,instagram,tiktok,youtube,meta}` (semua false,
-baca saja), dan `penyimpanan:{terpakai_byte,jumlah}`. Hari = 0 (Senin) sampai 6 (Minggu). Nilai di bawah adalah bawaan.
+`/api/semua` memuat `aturan`, `aturan_diubah:{FITUR:{oleh,kapan}|null}`, `sambungan:{r2,instagram,tiktok,youtube,meta}` (boolean saja:
+true bila tersambung; tiktok selalu false; lihat bagian Sambungan), dan `penyimpanan:{terpakai_byte,jumlah}`. Hari = 0 (Senin) sampai 6 (Minggu). Nilai di bawah adalah bawaan.
 ```
 aturan:{
  home:{rentang:30 (7|14|30|90), target:{ig:null,tt:null,yt:null}, profil:{ig:"",tt:"",yt:""}, catat_hari:0},
@@ -131,8 +130,44 @@ dengan 400/401/403/404/409/413/429.
 | POST /api/akun | hanya pemilik; {nama,peran,sandi} -> bentuk GET /api/akun |
 | PATCH /api/akun/ID | hanya pemilik; {peran?,aktif?,sandi?} -> bentuk GET /api/akun; ganti sandi, peran, atau nonaktif mencabut semua sesi akun itu |
 
+| GET /api/sambungan | hanya pemilik lewat sesi -> {sambungan:{..}} (bagian Sambungan) |
+| POST /api/sambungan/NAMA/ambil | hanya pemilik lewat sesi; NAMA = r2, youtube, instagram, meta; 409 bila kuncinya belum terpasang -> bentuk GET /api/sambungan |
 | PATCH /api/aturan/FITUR | FITUR = home, jadwal, story, evaluasi, bank, iklan. Sebagian atau seluruh bentuk fitur itu |
 | DELETE /api/aturan/FITUR | kembali ke bawaan (bagian khusus pemilik hanya ikut kembali bila yang meminta pemilik) |
+
+### Sambungan
+
+Kunci hanya dari environment, dibaca sekali saat server mulai; tidak ada jalur web untuk mengisi, membaca, atau menghapusnya.
+Variabel: `KONTEN_R2_ID_AKUN`, `KONTEN_R2_BUCKET` (bawaan jagomat-konten), `KONTEN_R2_ID_KUNCI`, `KONTEN_R2_RAHASIA`,
+`KONTEN_YT_KUNCI`, `KONTEN_YT_KANAL`, `KONTEN_IG_TOKEN`, `KONTEN_META_TOKEN`, `KONTEN_META_AKUN`.
+
+```
+sambungan:{ r2|instagram|youtube|meta: {status, sedang:bool, identitas, berhasil:waktu|null, galat:""|teks, peringatan:""|teks},
+            tiktok:{status:"manual"} }
+status = "belum" (kosong) | "tidak_lengkap" (sebagian atau bentuk salah) | "menunggu" (belum ada panggilan berhasil sejak server mulai)
+         | "tersambung" | "ditolak"
+r2 juga: salinan:{tersalin,total,cadangan:"YYYY-MM-DD"|null};  meta juga: iklan:{biaya,tayangan,jangkauan,klik}|null, mata_uang
+```
+
+`galat` dan `peringatan` adalah pesan tetap; jawaban mentah layanan, URL, dan kunci tidak disimpan atau dicatat.
+
+Tarikan: satu utas latar tiap 6 jam (pertama beberapa detik sesudah server mulai), ditambah salinan R2 segera sesudah unggah.
+"Ambil sekarang" menunggu maksimal 20 detik, sisanya diteruskan di belakang (`sedang` true). Host tetap di kode, hanya HTTPS,
+tanpa mengikuti pengalihan, dengan batas waktu dan ukuran jawaban.
+
+- **Sasaran insight:** konten tidak diarsipkan, status `Sudah tayang`, link cocok, `tgl` dalam 90 hari.
+- **Penggabungan:** hanya angka yang didapat yang menimpa nilai terakhir; kosong tidak menimpa, dan 0 tidak menimpa angka > 0.
+  Kolom manual (yt tonton dan subs, ig story ketuk) tetap. Berlaku juga untuk pengikut.
+- **YouTube:** view, like, komen, dan followers yt (dibulatkan YouTube).
+- **Instagram:** reach, view, like, komen, simpan, bagi, followers ig, story view dan balas untuk hari ini. Metrik yang ditolak
+  dilewati satu per satu. Token diperpanjang bila lebih dari 7 hari; hasilnya di `data/token-instagram.json` (0600) bersama SHA-256
+  token env asalnya, dan diabaikan bila token env diganti.
+- **Meta:** hanya GET; hasil akun iklan 30 hari terakhir. Tanpa tayangan atau biaya = `iklan:null`.
+- **R2:** `berkas/<kunci>` (disk tetap utama dan tidak pernah dihapus karena R2; berkas yang hilang di disk diambil dari R2),
+  `db/konten-YYYY-MM-DD.db` (30 terakhir), `uji/<acak>` sesaat untuk menguji. Objek berkas dihapus hanya bila dashboard
+  melepas berkas itu dan tidak ada baris lain yang merujuknya. Gambar kecil ada di basis data.
+
+Skema versi 2 menambah tabel `sambungan` dan `r2_hapus`; versi 1 dinaikkan otomatis tanpa mengubah data.
 
 ### Pustaka
 
@@ -155,7 +190,7 @@ lupa sandi = Pemilik membuatkan sandi baru.
 Platform `yt` pada konten selain `soal` ditolak 400. `Dana disetujui` butuh dana_harian dan lama_hari (400 bila kosong), dan
 keduanya terkunci (409) sampai persetujuan dibatalkan.
 
-Status kampanye tahap ini: `Menunggu dana` -> `Dana disetujui` (dan kembali). `Jalan` ditolak 409 sampai Meta tersambung.
+Status kampanye tahap ini: `Menunggu dana` -> `Dana disetujui` (dan kembali). `Jalan` ditolak 409: dashboard tidak menjalankan iklan.
 
 ## Keamanan
 
@@ -163,14 +198,21 @@ Status kampanye tahap ini: `Menunggu dana` -> `Dana disetujui` (dan kembali). `J
 - Cookie `konten_sesi`: HttpOnly, SameSite=Strict, Path=/, 30 hari, Secure bila KONTEN_HTTPS=1.
 - Selain GET: wajib header `X-Konten: 1` dan, bila ada, Origin harus sama dengan Host. Token memakai `Authorization: Bearer`.
 - Masuk dibatasi 5 gagal per 15 menit per nama dan per IP (429). Pesan gagal sama untuk nama atau sandi yang salah.
-- Unggah: png jpg webp mp4 mov, dicek dari isi awal berkas, maks 500 MB, dialirkan ke disk (tidak dimuat ke memori).
+- Unggah: png jpg webp mp4 mov, dicek dari isi awal berkas, dialirkan ke disk (tidak dimuat ke memori). Gambar maks 10 MB,
+  video maks 50 MB (MB = 1024*1024; `KONTEN_MAKS_GAMBAR_MB` dan `KONTEN_MAKS_VIDEO_MB`, bulat 1-500, nilai lain menolak
+  mulai). Content-Length di atas batas terbesar ditolak 413 sebelum badan dibaca; batas per jenis ditentukan dari isi awal,
+  bukan nama atau Content-Type. `/api/semua` memuat `batas_unggah:{gambar,video}` (byte). Berkas lama di atas batas tetap
+  bisa dibuka, diunduh, dan disalin ke R2.
   Nama berkas pengguna hanya disimpan sebagai teks; jalur di disk memakai id acak.
 - Semua SQL berparameter. CSP: default-src 'self'; img-src/media-src 'self' blob:; tanpa inline script; nosniff; no-referrer; frame-ancestors 'none'.
 - Link dari pengguna hanya http/https.
-- Log tidak memuat sandi, token, atau isi badan permintaan.
+- Log tidak memuat sandi, token, kunci sambungan, atau isi badan permintaan. Kunci sambungan tidak ada di basis data,
+  respons, atau pesan galat.
 
 ## Menjalankan
 
 `python3 kelola.py siapkan|akun NAMA --peran pemilik|sandi NAMA|token NAMA|impor benih/planner.json`,
-`python3 server.py` (127.0.0.1:8790; KONTEN_DATA, KONTEN_PORT, KONTEN_HOST, KONTEN_HTTPS).
+`python3 server.py` (127.0.0.1:8790; KONTEN_DATA, KONTEN_PORT, KONTEN_HOST, KONTEN_HTTPS, KONTEN_MAKS_GAMBAR_MB,
+KONTEN_MAKS_VIDEO_MB, dan variabel Sambungan),
+`sudo bash scripts/isi-kunci.sh [berkas]` di server.
 Sandi dibaca dari prompt/stdin, tidak dari argumen.

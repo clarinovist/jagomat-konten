@@ -13,7 +13,7 @@ const PUSTAKA_AWAL = {
   asal: false, gulir: null,
 };
 const AWAL = {
-  data: null, ui: UI_AWAL, draf: {}, unggahan: {}, akun: null,
+  data: null, ui: UI_AWAL, draf: {}, unggahan: {}, akun: null, sambungan: null,
   sejak: null, versi: 0, pustaka: PUSTAKA_AWAL, luar: {},
 };
 
@@ -30,6 +30,7 @@ const ubah = (tambalan) => { keadaan = { ...keadaan, ...tambalan }; };
 export const ubahUI = (tambalan) => ubah({ ui: { ...keadaan.ui, ...tambalan } });
 export const setUI = (tambalan) => { ubahUI(tambalan); gambar(); };
 export const setAkun = (akun) => ubah({ akun });
+export const setSambungan = (sambungan) => ubah({ sambungan });
 
 /** Terima bentuk penuh /api/semua; jawaban lain (mis. {ok:true}) diabaikan. */
 export const terapkan = (hasil) => {

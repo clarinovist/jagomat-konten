@@ -1,0 +1,85 @@
+# Sambungan: cara Pemilik memasang kunci
+
+Kunci dipasang di server lewat environment kontainer, tidak lewat halaman web. Jangan mengirim kunci lewat chat,
+email, atau tiket, dan jangan memasukkannya ke Git (repo ini publik). Beri tiap kunci izin sesempit mungkin.
+
+Nama menu di situs layanan bisa berubah. Langkah di bawah disusun dari dokumentasi resmi dan belum dicoba dari awal
+sampai akhir dengan akun sungguhan.
+
+## Memasang
+
+```
+scp scripts/isi-kunci.sh biznet-sekolahdesain:               # dari laptop, ke folder rumah
+ssh -t biznet-sekolahdesain "sudo bash isi-kunci.sh"         # pilih layanan, tempel nilai (tidak tampil)
+ssh -t biznet-sekolahdesain "cd /opt/konten && sudo docker compose up -d"
+```
+
+Satu kali jalan mengisi satu layanan; baris layanan lain tidak diubah. Hasilnya `/opt/konten/rahasia.env`, mode 600
+milik root, terpisah dari `.env`. Sesudah itu buka Pengaturan > Sambungan, lalu tekan **Ambil sekarang**.
+
+| Status | Artinya |
+|---|---|
+| Belum tersambung | Variabel layanan itu kosong |
+| Kunci belum lengkap | Ada yang kosong atau bentuknya salah |
+| Menunggu diuji | Kunci ada, belum ada panggilan yang berhasil sejak server menyala |
+| Tersambung | Panggilan sungguhan berhasil |
+| Kunci ditolak, perlu diperiksa | Layanan menolak kunci atau izinnya kurang |
+
+**Memutus:** hapus baris layanan itu (`sudo nano /opt/konten/rahasia.env`), jalankan `sudo docker compose up -d`,
+lalu cabut kuncinya di situs layanan. Untuk Instagram, hapus juga `data/token-instagram.json`. Angka yang sudah
+terambil tetap ada.
+
+## Cloudflare R2
+
+Variabel: `KONTEN_R2_ID_AKUN`, `KONTEN_R2_BUCKET` (bawaan `jagomat-konten`), `KONTEN_R2_ID_KUNCI`, `KONTEN_R2_RAHASIA`.
+
+1. Dashboard Cloudflare > R2 > **Create bucket** bernama `jagomat-konten`. Lokasi otomatis, tanpa jurisdiction
+   (endpoint jurisdiction belum didukung). Akses publik biarkan mati.
+2. R2 > **Manage API tokens** > **Create API token**. Izin **Object Read & Write**, dan **Apply to specific buckets
+   only**: `jagomat-konten` saja.
+3. Salin **Access Key ID** dan **Secret Access Key** (hanya ditampilkan sekali). ID akun (32 huruf/angka) ada di
+   halaman ringkasan R2.
+
+Untuk mencoba di laptop pakai bucket lain, supaya cadangan produksi tidak tercampur.
+
+## YouTube
+
+Variabel: `KONTEN_YT_KUNCI`, `KONTEN_YT_KANAL` (`@nama` atau ID `UC...`).
+
+1. [Google Cloud Console](https://console.cloud.google.com/): buat atau pilih project, lalu **Enable** "YouTube Data API v3".
+2. **APIs & Services** > **Credentials** > **Create credentials** > **API key**.
+3. Buka kuncinya > **API restrictions** > **Restrict key** > pilih **YouTube Data API v3** saja. Bila ingin lebih
+   sempit, batasi juga ke alamat IP keluar server.
+
+Hanya data publik yang dibaca. Lama tonton dan subscriber dari satu video tidak tersedia lewat kunci API, jadi tetap
+diisi manual. Jumlah subscriber dibulatkan oleh YouTube (3 angka penting).
+
+## Instagram
+
+Variabel: `KONTEN_IG_TOKEN`.
+
+1. Akun Instagram harus akun profesional (Bisnis atau Kreator) dan publik.
+2. [developers.facebook.com](https://developers.facebook.com/apps/) > **Create app** bertipe Business > tambahkan produk
+   **Instagram** > **API setup with Instagram login**.
+3. Daftarkan akun Instagram sebagai penguji (Instagram Tester), terima undangannya, lalu **Generate token**.
+4. Izin yang diperlukan hanya `instagram_business_basic` dan `instagram_business_manage_insights`. Jangan tambah izin
+   mengirim pesan atau memublikasikan.
+
+Token berlaku 60 hari. Server memperpanjangnya sendiri bila sudah lebih dari 7 hari dan menyimpan yang baru di
+`data/token-instagram.json` (0600, tidak disalin ke R2). Bila gagal diperpanjang, halaman Sambungan menampilkan tanggal
+habisnya: buat token baru, jalankan `isi-kunci.sh` lagi. Token baru di `rahasia.env` otomatis menggantikan simpanan.
+
+## Meta Ads (hanya membaca)
+
+Variabel: `KONTEN_META_TOKEN`, `KONTEN_META_AKUN` (`act_` diikuti angka).
+
+1. [Business settings](https://business.facebook.com/settings) > **Users** > **System users** > **Add** (peran Employee).
+2. **Assign assets** > pilih akun iklannya, izin melihat performa saja (bukan mengelola kampanye).
+3. **Generate new token** untuk app tadi dengan izin **`ads_read` saja**. Jangan beri `ads_management`.
+4. ID akun iklan: angka di Ads Manager, ditulis `act_<angka>`.
+
+Dashboard hanya membaca hasil 30 hari terakhir. Ia tidak membuat, mengubah, atau menjalankan iklan.
+
+## TikTok
+
+Tidak disambungkan: TikTok mensyaratkan aplikasi yang lolos tinjauan mereka. Angkanya diisi manual.

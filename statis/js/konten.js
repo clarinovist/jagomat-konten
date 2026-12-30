@@ -111,17 +111,26 @@ function kartuStatus(c, k) {
     ${tautan}${semua}${lepas}</section>`;
 }
 
-function ketInsight(c) {
+const SUMBER_OTOMATIS = { ig: 'instagram', yt: 'youtube' };
+
+function ketOtomatis(k) {
+  if (!SUMBER_OTOMATIS[k]) return 'Angka TikTok diisi manual.';
+  return data().sambungan?.[SUMBER_OTOMATIS[k]]
+    ? 'Sebagian angka terisi otomatis bila link tayang sudah ditempel.'
+    : 'Nanti terisi otomatis setelah API tersambung.';
+}
+
+function ketInsight(c, k) {
   const { baca_hari: hari } = data().aturan.evaluasi;
   const kapan = c.tgl ? `Isi pada ${pendek(geserHari(c.tgl, hari))}, hari ke-${hari} setelah tayang.` : 'Diisi tim setelah tayang.';
-  return `${kapan} Nanti terisi otomatis setelah API tersambung.`;
+  return `${kapan} ${ketOtomatis(k)}`;
 }
 
 function kartuInsight(c, k) {
   const aturan = data().aturan.evaluasi;
   const n = c.tayang[k].hasil?.nilai ?? null;
   return formInsight({
-    jenis: 'konten', ref: c.id, pf: k, nilai: c.tayang[k].insight, judul: `Insight ${PF[k]}`, ket: ketInsight(c),
+    jenis: 'konten', ref: c.id, pf: k, nilai: c.tayang[k].insight, judul: `Insight ${PF[k]}`, ket: ketInsight(c, k),
     tambahan: n === null ? '' : `<p class="mb14"><b>${tulisNilai(aturan, k, n)}</b> ${ukuranAktif(aturan, k).nama.toLowerCase()}</p>`,
   });
 }

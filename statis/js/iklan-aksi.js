@@ -7,6 +7,7 @@ import { bukaDialog, tutupDialog, konfirmasi, grupPilihan, terpilih } from './di
 import { cariIklan, asetIklanLengkap } from './model.js';
 import { kolom, areaTeks } from './komponen.js';
 import { DISETUJUI } from './iklan.js';
+import { catatanTayang } from './sambungan.js';
 
 const ubahKampanye = (el, isi, pesan) =>
   jalankan(el, async () => {
@@ -40,7 +41,7 @@ function setujui() {
   konfirmasi({
     judul: 'Setujui dana iklan?',
     pesan: `Paling banyak <b>${rupiah(dana * lama)}</b> (${rupiah(dana)} per hari selama ${lama} hari).
-      Belum tersambung ke Meta, jadi iklan belum tayang.`,
+      ${catatanTayang()}`,
     ya: 'Ya, setujui',
     saatYa: async () => {
       await kirim('PATCH', '/api/kampanye', { dana_harian: dana, lama_hari: lama, status: DISETUJUI });
