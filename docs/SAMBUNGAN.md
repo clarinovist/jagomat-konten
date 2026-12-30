@@ -80,6 +80,11 @@ Variabel: `KONTEN_META_TOKEN`, `KONTEN_META_AKUN` (`act_` diikuti angka).
 
 Dashboard hanya membaca hasil 30 hari terakhir. Ia tidak membuat, mengubah, atau menjalankan iklan.
 
+## Meta Pixel
+
+Bukan sambungan dashboard ini. ID Pixel diisi di admin jagomat.id: Pengaturan layanan, tab Pembayaran dan layanan, kartu
+Meta Pixel. Halaman Sambungan hanya memuat tautannya. ID Pixel bukan rahasia, tetapi token Meta tidak boleh diisi di sana.
+
 ## TikTok
 
 Tidak disambungkan: TikTok mensyaratkan aplikasi yang lolos tinjauan mereka. Angkanya diisi manual.

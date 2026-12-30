@@ -19,6 +19,8 @@ const TANDA = {
   ditolak: ['Draf', 'Kunci ditolak, perlu diperiksa'], manual: ['', 'Dicatat manual'],
 };
 const BISA_AMBIL = ['menunggu', 'tersambung', 'ditolak'];
+// Pixel berjalan di jagomat.id, jadi ID-nya disimpan di sana; di sini hanya tautan, tanpa menebak statusnya.
+const URL_PIXEL = 'https://jagomat.id/admin/sakelar#pixel-iklan';
 const ALASAN_TIKTOK = 'TikTok butuh aplikasi yang lolos tinjauan TikTok, jadi angkanya diisi manual.';
 
 let sedangMemuat = false;
@@ -83,11 +85,14 @@ function baris([kunci, nama, guna], s) {
     ${isi ? `<div class="rinci">${isi}</div>` : ''}</div>`;
 }
 
+const barisPixel = () => `<div><span><b>Meta Pixel</b><small>Menghitung kunjungan dan pendaftaran dari iklan</small></span><span>${pil('', 'Diatur di jagomat.id')}</span>
+    <div class="rinci"><small>ID Pixel diisi di admin jagomat.id, tab Pembayaran dan layanan. Masuk sebagai admin dulu.</small><a class="tombol salin" href="${URL_PIXEL}" target="_blank" rel="noopener noreferrer">Atur Meta Pixel</a></div></div>`;
+
 export function daftarSambungan() {
   const s = terkini();
   if (!s?.isi) return belumAda(s);
   const gagal = s.galat ? `<p class="pesan-galat mt12">${esc(s.galat)}</p>` : '';
-  return `${gagal}<div class="atr sambung mt12">${LAYANAN.map((l) => baris(l, s.isi[l[0]])).join('')}</div>`;
+  return `${gagal}<div class="atr sambung mt12">${LAYANAN.map((l) => baris(l, s.isi[l[0]])).join('')}${barisPixel()}</div>`;
 }
 
 const jumlah = (n) => (n == null ? '-' : angka(n));
