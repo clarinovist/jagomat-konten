@@ -48,8 +48,8 @@ class TesBawaan(KasusAturan):
         self.assertEqual(7, len(story["tema"]))
         self.assertEqual({"ukuran": {"ig": "bagi", "tt": "bagi", "yt": "tonton"}, "kali": 1.5, "min_tayangan": 500,
                           "min_konten": 5, "baca_hari": 7, "hari": 0, "tawarkan_iklan": True}, aturan["evaluasi"])
-        self.assertEqual({"kelompok": ["Guru menjawab", "Drama belajar", "Komedi grup WA", "Soal tebak"],
-                          "stok": 8, "basi_hari": 60, "ide_wajib_catatan": False, "ref_wajib_link": True,
+        self.assertEqual({"kelompok": ["Guru menjawab", "Drama belajar", "Komedi grup WA", "Soal tebak",
+                                       "SASMO", "OSN"], "stok": 8, "basi_hari": 60, "jeda_ulang": 60, "ide_wajib_catatan": False, "ref_wajib_link": True,
                           "pengingat": "Tiru polanya, bukan gambar, musik, atau kalimatnya."}, aturan["bank"])
         self.assertEqual({"batas_harian": 300000, "link": "https://jagomat.id/daftar?dari=ig", "tombol": "Daftar",
                           "pembeda": "pesan", "lama_min": 3, "kreatif_min": 3, "target_biaya": 25000,

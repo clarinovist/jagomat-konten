@@ -13,6 +13,9 @@ Alamat kelak: https://konten.jagomat.id (belum dipasang). Tampilan acuan: `docs/
 - Berkas di R2 (bukan Drive). Tanpa combo box; pakai tombol pilihan dan kalender kecil.
 - Aturan kerja disebar di tiap fitur dan boleh diubah tim. Terpusat hanya akun, tim, dan sambungan API.
 - Rentang waktu Home dan Evaluasi bisa dipilih: 1 minggu, 2 minggu, 1 bulan, 3 bulan, atau tanggal bebas.
+- Bank punya tab ketiga, Pustaka: semua konten kita untuk dicari, dilihat hasilnya, dan dipakai ulang. Isinya kelak ratusan.
+- Label hasil otomatis: `Winning`, `Tidak winning`, `Belum dinilai`. Tidak bisa diganti manual. Hasil per kelompok ada di Evaluasi.
+- Video soal dikelompokkan per lomba (SASMO, OSN).
 - Dana iklan hanya boleh disetujui peran `pemilik`. Token API (Claude) tidak boleh.
 
 ## Bentuk data
@@ -21,20 +24,42 @@ Platform: `ig` `tt` `yt`. Tanggal `YYYY-MM-DD` (WIB), jam `HH.MM`.
 
 `GET /api/semua` ->
 ```
-{ saya:{nama,peran:"pemilik"|"tim"|"token"}, hari_ini,
-  konten:[{id,kode,bentuk:"reels"|"feed"|"soal",judul,tgl|null,jam,caption,pin,tags,catatan,berkas:[B],
-           tayang:{ig?:{status,link,caption|null,pin|null,berkas:[B],insight:{...}|null}, tt?:..., yt?:...}}],
+{ saya:{nama,peran:"pemilik"|"tim"|"token"}, hari_ini, sejak,
+  konten:[{id,kode,bentuk:"reels"|"feed"|"soal",judul,tgl|null,jam,caption,pin,tags,catatan,kelompok,berkas:[B],
+           label:LABEL|null, dari:{id,kode,tgl|null}|null, ulang:[{id,kode,tgl|null}],
+           tayang:{ig?:{status,link,caption|null,pin|null,berkas:[B],insight:{...}|null,alasan:""|teks,hasil:H|null}, tt?:..., yt?:...}}],
   story:[{tgl,jam,tema,catatan,status,link,berkas:[B],insight|null}],        // hanya hari yang tersimpan
   bank:[{id,jenis:"ide"|"ref",judul,catatan,link,bentuk|null,platform|null,asal,kelompok:""|teks,dibuat:"YYYY-MM-DD"}],
   iklan:[{id,judul,pesan_ke,format,teks,judul_iklan,tombol,link,berkas:{feed:B|null,tegak:B|null}}],
   kampanye:{nama,tujuan,pesan:[..],dana_harian|null,lama_hari|null,status},
   pengikut:{ig:[{tgl,jumlah}],tt:[..],yt:[..]},
   evaluasi:[{id,dari,sampai,kelompok:"ig"|"tt"|"yt"|"umum",konten_id|null,alasan,ide}] }
-B = {id,nama,tipe,ukuran,url:"/berkas/<id>"}
+B = {id,nama,tipe,ukuran,url:"/berkas/<id>",mini:"/berkas/<id>/mini"|null}
+H = {label:LABEL, sebab:""|teks, nilai:angka|null, kali:angka|null, pembanding:bilangan}
+LABEL = "Winning"|"Tidak winning"|"Belum dinilai"
 ```
+`dari` = konten asal bila dipakai ulang; `ulang` = konten yang dibuat darinya.
+
+**Jendela waktu.** Semua jalur yang mengembalikan bentuk penuh menerima query `?sejak=YYYY-MM-DD` (bawaan: hari_ini - 200 hari;
+bentuk salah 400) dan mengembalikan nilai yang dipakai di `sejak`. `konten` hanya memuat yang `tgl`-nya null, `tgl >= sejak`, atau belum
+tayang di semua platformnya; `story` hanya `tgl >= sejak`. Tampilan mundur sendiri bila rentang, kalender, atau konten yang dibuka lebih
+lama. Rata-rata pembanding selalu dihitung dari SEMUA konten, bukan dari jendela.
 `caption`/`pin`/`berkas` di `tayang` yang null/kosong berarti ikut milik konten.
 Insight: ig reach view like komen simpan bagi; tt view like komen simpan bagi; yt view like komen tonton(0-100) subs;
 story view balas ketuk. Bilangan >= 0 (tonton boleh desimal). Yang kosong tidak disimpan.
+
+## Label hasil (dihitung server, satu-satunya sumber)
+
+`hasil` null bila status platform bukan `Sudah tayang`. Memakai insight tercatat terakhir. `Belum dinilai` dengan `sebab`, diperiksa berurutan:
+insight kosong; insight dicatat sebelum `tgl + evaluasi.baca_hari` (tgl null = lewati syarat ini; sebab menyebut tanggal mulai dinilai);
+`view` < `min_tayangan`; angka untuk ukuran aktif belum lengkap (mis. reach kosong atau 0); tidak ada konten lain di platform itu yang
+lolos syarat yang sama, atau rata-ratanya 0. Selain itu `kali` = nilai / rata-rata nilai konten LAIN yang lolos di platform itu, dibulatkan
+2 desimal, dan `Winning` bila `kali >= evaluasi.kali`. Konten arsip yang pernah tayang tetap ikut dihitung. Ukuran: ig `bagi` =
+(simpan+bagi)/reach*100, tt `bagi` = (simpan+bagi)/view*100, `like` memakai penyebut yang sama, `view`, `tonton`, `subs` apa adanya; simpan dan
+bagi boleh salah satu kosong, tidak keduanya. `label` konten: `Winning` bila ada satu platform Winning; kalau tidak, `Tidak winning` bila ada;
+kalau tidak, `Belum dinilai` bila semua platformnya sudah tayang; selain itu null.
+
+`tayang.alasan` = jawaban "Kenapa hasilnya begini?", ditulis Claude atau tim. Tabel `evaluasi` tetap untuk ide lanjutan dan catatan umum.
 
 ## Aturan per fitur
 
@@ -51,7 +76,8 @@ aturan:{
  story:{jam:"12.00", hari:[0,1,2,3,4,5,6], ingat_aset:3 (0-30), tema:[{tema,catatan} x7]},
  evaluasi:{ukuran:{ig:"bagi",tt:"bagi",yt:"tonton"}, kali:1.5 (1-10), min_tayangan:500, min_konten:5 (1-100), baca_hari:7 (0-60),
    hari:0, tawarkan_iklan:true},
- bank:{kelompok:["Guru menjawab","Drama belajar","Komedi grup WA","Soal tebak"], stok:8 (0-1000), basi_hari:60 (1-365),
+ bank:{kelompok:["Guru menjawab","Drama belajar","Komedi grup WA","Soal tebak","SASMO","OSN"], stok:8 (0-1000), basi_hari:60 (1-365),
+   jeda_ulang:60 (1-365),
    ide_wajib_catatan:false, ref_wajib_link:true, pengingat:"Tiru polanya, bukan gambar, musik, atau kalimatnya."},
  iklan:{batas_harian:300000, link:"https://jagomat.id/daftar?dari=ig", tombol:"Daftar", pembeda:"pesan" (pesan|visual|judul),
    lama_min:3 (1-30), kreatif_min:3 (0-20), target_biaya:25000, tinjau_biaya:75000} }
@@ -79,16 +105,22 @@ dengan 400/401/403/404/409/413/429.
 | Metode dan jalur | Isi |
 |---|---|
 | POST /api/masuk | {nama,sandi} -> 200 {ok:true} + cookie; POST /api/keluar |
-| POST /api/konten | {judul,bentuk,platform:[..],tgl|null,jam,caption?,pin?,tags?,catatan?,bank_id?} (bank_id: ide dihapus dari bank) |
-| PATCH /api/konten/ID | kolom mana pun dari judul,tgl,jam,caption,pin,tags,catatan,bentuk |
+| POST /api/konten | {judul,bentuk,platform:[..],tgl|null,jam,caption?,pin?,tags?,catatan?,kelompok?,bank_id?} (bank_id: ide dihapus dari bank; kelompoknya dipakai bila kelompok tidak dikirim) |
+| GET /api/konten/ID | {id,tgl|null,arsip:bool}; untuk membuka konten di luar jendela |
+| PATCH /api/konten/ID | kolom mana pun dari judul,tgl,jam,caption,pin,tags,catatan,bentuk,kelompok |
+| POST /api/konten/ID/ulang | {judul?,bentuk?,platform?:[..],tgl|null,jam?,kelompok?}: konten baru berstatus Draf dari konten lama (boleh yang diarsipkan). Caption, pin, tags, dan berkas (umum serta khusus platform yang ikut) disalin; link, insight, alasan tidak. Berkas fisik dipakai bersama. Yang tidak dikirim mengikuti konten lama, kecuali jam dari aturan. `dari` mengarah ke konten lama. Hanya untuk yang sudah tayang (minimal satu platform) atau diarsipkan, selain itu 409 |
+| POST /api/konten/ID/kembalikan | keluarkan dari arsip |
 | DELETE /api/konten/ID | arsip (dihapus dari tampilan, tidak dihapus dari DB) |
-| PUT /api/konten/ID/tayang/PF | {status?,link?,caption?,pin?}; membuat bila belum ada (status Draf) |
+| PUT /api/konten/ID/tayang/PF | {status?,link?,caption?,pin?,alasan?} (alasan maks 2000); membuat bila belum ada (status Draf) |
 | DELETE /api/konten/ID/tayang/PF | lepas dari platform; ditolak bila tinggal satu atau sudah tayang |
 | PUT /api/insight | {jenis:"konten"|"story",ref:id|tgl,platform?,nilai:{..}}; satu baris per tanggal catat, terbaru yang tampil |
 | PATCH /api/story/TGL | {jam?,tema?,catatan?,status?,link?}; membuat bila belum ada |
 | POST /api/berkas?jenis=konten|story|iklan&ref=..&platform=..&slot=feed|tegak&nama=.. | badan = isi berkas mentah |
 | DELETE /api/berkas/ID | lepas berkas |
 | GET /berkas/ID (?unduh=1) | isi berkas, wajib masuk, dukung Range |
+| POST /api/berkas/ID/mini | badan mentah JPEG/WEBP/PNG maks 300 KB, dicek dari isi awal -> {ok:true}. Dibuat peramban. Terikat ke berkas fisik, jadi salinan pakai ulang ikut memakainya; ikut terhapus bersama berkas fisiknya. Mengganti yang lama |
+| GET /berkas/ID/mini | gambar kecil, wajib masuk |
+| GET /api/pustaka | lihat bagian Pustaka |
 | POST/PATCH/DELETE /api/bank(/ID) | {jenis,judul,catatan,link,bentuk,platform,asal,kelompok} |
 | POST/PATCH/DELETE /api/iklan(/ID) | kolom iklan |
 | PATCH /api/kampanye | {nama?,tujuan?,pesan?} siapa pun yang masuk; {dana_harian,lama_hari,status} hanya pemilik |
@@ -101,6 +133,20 @@ dengan 400/401/403/404/409/413/429.
 
 | PATCH /api/aturan/FITUR | FITUR = home, jadwal, story, evaluasi, bank, iklan. Sebagian atau seluruh bentuk fitur itu |
 | DELETE /api/aturan/FITUR | kembali ke bawaan (bagian khusus pemilik hanya ikut kembali bila yang meminta pemilik) |
+
+### Pustaka
+
+`GET /api/pustaka?cari&hasil&status&bentuk&platform&kelompok&tahun&bulan&urut&lewat&batas` (semua opsional, nilai asing 400):
+`hasil` = winning|tidak|belum; `status` = Draf|Terjadwal|Sudah tayang|Diarsipkan (Sudah tayang = minimal satu platform); `tahun` YYYY; `bulan`
+YYYY-MM; `urut` = baru (tgl terbaru dulu, tanpa tanggal paling atas) | hasil (`kali` tertinggi dulu, yang belum dinilai di belakang); `lewat` >= 0;
+`batas` 1-100, bawaan 24. `cari` dicocokkan tanpa beda huruf besar/kecil ke judul, kode, caption (umum dan khusus), tags, kelompok. Arsip hanya
+tampil bila status=Diarsipkan. Bila `platform` dikirim, `hasil` dan `urut=hasil` memakai hasil di platform itu. Urutan stabil (id terbaru sebagai penentu).
+```
+{ jumlah, tahun:["2027",..], bulan:{"2027-01":12,..},      // bulan: jumlah per bulan dari semua saringan KECUALI bulan; tahun: semua tahun yang ada isinya
+  butir:[{id,kode,judul,bentuk,kelompok,tgl|null,status:"Draf"|"Terjadwal"|"N dari M tayang"|"Sudah tayang",arsip,label:LABEL|null,
+          dari:{id,kode,tgl|null}|null, platform:{ig?:H|null,..}, alasan:""|teks,   // alasan milik platform dengan `kali` tertinggi
+          gambar:B|null}] }                                  // berkas pertama
+```
 
 Akun: sandi 10-200 karakter, nama unik tanpa membedakan huruf besar/kecil. Pemilik aktif terakhir tidak bisa dinonaktifkan atau
 diturunkan (409). Token API tidak bisa memakai jalur akun dan sandi (403). Tidak ada pendaftaran umum dan tidak ada reset lewat email:

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from . import auth, layanan_akun, layanan_angka, layanan_aturan, layanan_bank, layanan_berkas
 from . import layanan_evaluasi, layanan_iklan, layanan_insight, layanan_kampanye
-from . import layanan_konten, layanan_story
+from . import layanan_konten, layanan_mini, layanan_story, layanan_ulang, pustaka
 from .aturan_spek import FITUR
 
 NOMOR = r"([0-9]{1,15})"
@@ -91,6 +91,11 @@ def _unggah(p):
     layanan_berkas.unggah(p.con, a.penyimpanan, a.konfig.batas_unggah, p.query, badan)
 
 
+def _mini(p):
+    layanan_mini.pasang(p.con, p.nomor, p.penangan.wajib_badan())
+    return Balasan({"ok": True})
+
+
 RUTE_AKUN = (
     _rute("POST", "/api/masuk", _masuk, "json", terbuka=True),
     _rute("POST", "/api/keluar", _keluar),
@@ -108,6 +113,13 @@ RUTE_KONTEN = (
     _rute("PATCH", f"/api/konten/{NOMOR}",
           _ubah(lambda p: layanan_konten.ubah(p.con, p.nomor, p.data)), "json"),
     _rute("DELETE", f"/api/konten/{NOMOR}", _ubah(lambda p: layanan_konten.arsipkan(p.con, p.nomor))),
+    _rute("GET", f"/api/konten/{NOMOR}", lambda p: Balasan(layanan_ulang.info(p.con, p.nomor))),
+    _rute("POST", f"/api/konten/{NOMOR}/ulang",
+          _ubah(lambda p: layanan_ulang.ulang(p.con, p.nomor, p.data)), "json"),
+    _rute("POST", f"/api/konten/{NOMOR}/kembalikan",
+          _ubah(lambda p: layanan_ulang.kembalikan(p.con, p.nomor))),
+    _rute("GET", "/api/pustaka", lambda p: Balasan(pustaka.pustaka(p.con, p.query))),
+    _rute("POST", f"/api/berkas/{NOMOR}/mini", _mini, "mentah"),
     _rute("PUT", _TAYANG,
           _ubah(lambda p: layanan_konten.atur_tayang(p.con, p.nomor, p.args[1], p.data)), "json"),
     _rute("DELETE", _TAYANG, _ubah(lambda p: layanan_konten.lepas_tayang(

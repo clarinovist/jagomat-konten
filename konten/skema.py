@@ -21,11 +21,13 @@ ISI = (
         id INTEGER PRIMARY KEY AUTOINCREMENT, kode TEXT NOT NULL UNIQUE,
         bentuk TEXT NOT NULL CHECK (bentuk IN ('reels','feed','soal')), judul TEXT NOT NULL,
         tgl TEXT, jam TEXT NOT NULL, caption TEXT NOT NULL DEFAULT '', pin TEXT NOT NULL DEFAULT '',
-        tags TEXT NOT NULL DEFAULT '', catatan TEXT NOT NULL DEFAULT '', arsip INTEGER NOT NULL DEFAULT 0)""",
+        tags TEXT NOT NULL DEFAULT '', catatan TEXT NOT NULL DEFAULT '', arsip INTEGER NOT NULL DEFAULT 0,
+        kelompok TEXT NOT NULL DEFAULT '', dari_id INTEGER REFERENCES konten(id))""",
     """CREATE TABLE tayang (
         konten_id INTEGER NOT NULL REFERENCES konten(id), platform TEXT NOT NULL CHECK (platform IN ('ig','tt','yt')),
         status TEXT NOT NULL DEFAULT 'Draf' CHECK (status IN ('Draf','Terjadwal','Sudah tayang')),
-        link TEXT NOT NULL DEFAULT '', caption TEXT, pin TEXT, PRIMARY KEY (konten_id, platform))""",
+        link TEXT NOT NULL DEFAULT '', caption TEXT, pin TEXT, alasan TEXT NOT NULL DEFAULT '',
+        PRIMARY KEY (konten_id, platform))""",
     """CREATE TABLE story (
         tgl TEXT PRIMARY KEY, jam TEXT NOT NULL, tema TEXT NOT NULL DEFAULT '', catatan TEXT NOT NULL DEFAULT '',
         status TEXT NOT NULL DEFAULT 'Draf' CHECK (status IN ('Draf','Terjadwal','Sudah tayang')),
@@ -63,6 +65,7 @@ LAIN = (
         story_tgl TEXT REFERENCES story(tgl), iklan_id INTEGER REFERENCES iklan(id) ON DELETE CASCADE, slot TEXT,
         CHECK ((konten_id IS NOT NULL) + (story_tgl IS NOT NULL) + (iklan_id IS NOT NULL) = 1))""",
     "CREATE INDEX berkas_kunci ON berkas (kunci)",
+    "CREATE TABLE mini (kunci TEXT PRIMARY KEY, tipe TEXT NOT NULL, isi BLOB NOT NULL)",
     "CREATE INDEX insight_konten ON insight (konten_id, platform, dicatat)",
     "CREATE INDEX insight_story ON insight (story_tgl, dicatat)",
 )

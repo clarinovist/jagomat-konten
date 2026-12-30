@@ -64,7 +64,7 @@ class TesImpor(KasusCli):
     def tulis(self, **isi):
         dasar = {
             "konten": [{"kode": "V1", "bentuk": "reels", "judul": "Satu", "tgl": "2027-01-05", "jam": "19.00",
-                        "caption": "c", "berkas": [str(self.dasar / "v.mp4")],
+                        "caption": "c", "kelompok": "SASMO", "berkas": [str(self.dasar / "v.mp4")],
                         "tayang": {"ig": {}, "tt": {"pin": "p tt", "berkas": ["a.png"]}}}],
             "story": [{"tgl": "2027-01-15", "jam": "11.00", "tema": "Kuis", "berkas": ["s.jpg"]}],
             "bank": [{"jenis": "ide", "judul": "Ide", "asal": "Claude", "bentuk": "feed",
@@ -89,6 +89,7 @@ class TesImpor(KasusCli):
         konten = hasil["konten"][0]
         self.assertEqual(("V1", "p tt", None), (konten["kode"], konten["tayang"]["tt"]["pin"], konten["tayang"]["ig"]["pin"]))
         self.assertEqual("video/mp4", konten["berkas"][0]["tipe"])
+        self.assertEqual("SASMO", konten["kelompok"])
         self.assertEqual("a.png", konten["tayang"]["tt"]["berkas"][0]["nama"])
         self.assertEqual("s.jpg", hasil["story"][0]["berkas"][0]["nama"])
         self.assertEqual("Soal tebak", hasil["bank"][0]["kelompok"])

@@ -28,9 +28,11 @@ def lepas(con, syarat: str, nilai: tuple) -> list[str]:
 
 
 def bersihkan(con, penyimpanan, kunci: list[str]) -> None:
-    """Panggil SETELAH transaksi berhasil: hapus berkas fisik yang tidak dipakai baris mana pun."""
+    """Panggil SETELAH transaksi berhasil: hapus berkas fisik yang tidak dipakai baris mana pun,
+    beserta gambar kecilnya."""
     for satu in set(kunci):
         if not con.execute("SELECT 1 FROM berkas WHERE kunci = ?", (satu,)).fetchone():
+            con.execute("DELETE FROM mini WHERE kunci = ?", (satu,))
             penyimpanan.hapus(satu)
 
 
@@ -42,10 +44,13 @@ def pemakaian(con) -> dict:
 
 
 def bentuk(baris) -> dict:
+    """baris memuat ada_mini."""
+    url = f"/berkas/{baris['id']}"
     return {
         "id": baris["id"],
         "nama": baris["nama"],
         "tipe": baris["tipe"],
         "ukuran": baris["ukuran"],
-        "url": f"/berkas/{baris['id']}",
+        "url": url,
+        "mini": f"{url}/mini" if baris["ada_mini"] else None,
     }

@@ -17,6 +17,7 @@ SPEK_KONTEN = {
     "pin": v.teks(2000),
     "tags": v.teks(1000),
     "catatan": v.teks(5000),
+    "kelompok": v.teks(50),
 }
 SPEK_BARU = {
     **SPEK_KONTEN,
@@ -28,6 +29,7 @@ SPEK_TAYANG = {
     "link": v.tautan,
     "caption": v.atau_null(v.teks(5000)),
     "pin": v.atau_null(v.teks(2000)),
+    "alasan": v.teks(2000),
 }
 
 
@@ -60,18 +62,18 @@ def buat(con, data: dict) -> None:
     platform = bersih.pop("platform")
     bank_id = bersih.pop("bank_id", None)
     with db.transaksi(con):
-        if bank_id is not None:
-            _pakai_bank(con, bank_id)
-        sisipkan(con, {**bersih, "kode": kode_baru(con, bersih["bentuk"])}, platform)
+        dari_bank = {} if bank_id is None else {"kelompok": _pakai_bank(con, bank_id)}
+        sisipkan(con, {**dari_bank, **bersih, "kode": kode_baru(con, bersih["bentuk"])}, platform)
 
 
-def _pakai_bank(con, bank_id: int) -> None:
-    """Ide yang dijadwalkan keluar dari bank; referensi tetap tinggal."""
-    butir = con.execute("SELECT jenis FROM bank WHERE id = ?", (bank_id,)).fetchone()
+def _pakai_bank(con, bank_id: int) -> str:
+    """Ide yang dijadwalkan keluar dari bank; referensi tetap tinggal. Kembalikan kelompoknya."""
+    butir = con.execute("SELECT jenis, kelompok FROM bank WHERE id = ?", (bank_id,)).fetchone()
     if not butir:
         raise tidak_ada("Ide di bank konten")
     if butir["jenis"] == "ide":
         con.execute("DELETE FROM bank WHERE id = ?", (bank_id,))
+    return butir["kelompok"]
 
 
 def pastikan_ada(con, konten_id: int) -> None:

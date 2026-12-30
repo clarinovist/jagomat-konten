@@ -7,14 +7,14 @@ from dataclasses import dataclass
 from http.server import ThreadingHTTPServer
 from urllib.parse import parse_qs
 
-from . import auth, db, http_api, skema
+from . import auth, db, http_api, layanan_mini, skema
 from .galat import Galat, tidak_ada
 from .http_berkas import kirim_berkas, kirim_statis
 from .http_dasar import PenanganDasar
 from .konfig import Konfig
 from .pembatas import Pembatas
 from .penyimpanan import PenyimpananLokal
-from .semua import semua
+from .semua import semua, tafsir_sejak
 
 
 @dataclass(frozen=True)
@@ -81,19 +81,28 @@ class Penangan(PenanganDasar):
                 raise tidak_ada("Alamat")
             data = self.baca_json() if rute.isi == "json" else {}
             isian = {k: v[0] for k, v in parse_qs(query, keep_blank_values=True).items()}
+            sejak = tafsir_sejak(isian)  # sebelum aksi: query salah tidak boleh mengubah apa pun
             balasan = rute.aksi(http_api.Permintaan(self, con, saya, data, args, isian))
-            hasil = semua(con, saya) if balasan.data is None else balasan.data
+            hasil = semua(con, saya, sejak) if balasan.data is None else balasan.data
         self.kirim_json(200, hasil, balasan.header)
 
     def _berkas(self, jalur, query):
         aplikasi = self.server.aplikasi
         with db.sambungan(aplikasi.konfig.jalur_db) as con:
             self._wajib_masuk(con)
-            cocok = re.fullmatch(r"/berkas/([0-9]{1,15})", jalur)
+            cocok = re.fullmatch(r"/berkas/([0-9]{1,15})(/mini)?", jalur)
             if not cocok or self.command != "GET":
                 raise tidak_ada("Berkas")
+            if cocok.group(2):
+                self._mini(con, int(cocok.group(1)))
+                return
             unduh = parse_qs(query).get("unduh") == ["1"]
             kirim_berkas(self, con, aplikasi.penyimpanan, int(cocok.group(1)), unduh)
+
+    def _mini(self, con, berkas_id: int):
+        """no-cache karena gambar kecil bisa diganti di alamat yang sama."""
+        tipe, isi = layanan_mini.ambil(con, berkas_id)
+        self.kirim(200, isi, tipe, (("Cache-Control", "private, no-cache"),))
 
 
 class Server(ThreadingHTTPServer):
