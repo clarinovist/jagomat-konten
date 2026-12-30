@@ -1,0 +1,114 @@
+"""Perakitan server: konfigurasi, penyimpanan, pembatas, dan penanganan permintaan."""
+
+import re
+import sys
+import traceback
+from dataclasses import dataclass
+from http.server import ThreadingHTTPServer
+from urllib.parse import parse_qs
+
+from . import auth, db, http_api, skema
+from .galat import Galat, tidak_ada
+from .http_berkas import kirim_berkas, kirim_statis
+from .http_dasar import PenanganDasar
+from .konfig import Konfig
+from .pembatas import Pembatas
+from .penyimpanan import PenyimpananLokal
+from .semua import semua
+
+
+@dataclass(frozen=True)
+class Aplikasi:
+    konfig: Konfig
+    penyimpanan: PenyimpananLokal
+    pembatas: Pembatas
+
+
+class Penangan(PenanganDasar):
+    def do_GET(self):
+        try:
+            self.siapkan_badan()
+            self._arahkan()
+        except Galat as galat:
+            self.kirim_json(galat.status, {"galat": galat.pesan})
+        except (ConnectionError, TimeoutError):
+            self.close_connection = True
+            return
+        except Exception as kejadian:
+            self._galat_server(kejadian)
+        self.kuras_sisa()
+
+    do_POST = do_PUT = do_PATCH = do_DELETE = do_GET
+
+    def _galat_server(self, kejadian):
+        """Catat jenis dan letaknya saja; pesan galat bisa memuat isi permintaan."""
+        jejak = "".join(traceback.format_tb(kejadian.__traceback__))
+        print(f"Galat server {type(kejadian).__name__}:\n{jejak}", file=sys.stderr, flush=True)
+        self.close_connection = True
+        self.kirim_json(500, {"galat": "Terjadi kesalahan di server."})
+
+    def _arahkan(self):
+        jalur, _, query = self.path.partition("?")
+        if self.command != "GET" and not self.asal_sah():
+            raise Galat(403, "Permintaan ditolak: asal tidak dikenal.")
+        if jalur == "/api" or jalur.startswith("/api/"):
+            self._api(jalur, query)
+        elif jalur.startswith("/berkas/"):
+            self._berkas(jalur, query)
+        elif self.command == "GET":
+            kirim_statis(self, self.server.aplikasi.konfig.statis, jalur)
+        else:
+            raise tidak_ada("Alamat")
+
+    def _wajib_masuk(self, con):
+        """Bila ada Authorization, cookie diabaikan."""
+        kepala = self.headers.get("Authorization")
+        if kepala is not None:
+            jenis, _, token = kepala.partition(" ")
+            saya = auth.dari_token_api(con, token.strip()) if jenis.lower() == "bearer" else None
+        else:
+            token = self.token_sesi()
+            saya = auth.dari_sesi(con, token) if token else None
+        if saya is None:
+            raise Galat(401, "Silakan masuk dulu.")
+        return saya
+
+    def _api(self, jalur, query):
+        rute, args = http_api.cari(self.command, jalur)
+        with db.sambungan(self.server.aplikasi.konfig.jalur_db) as con:
+            saya = None if rute and rute.terbuka else self._wajib_masuk(con)
+            if rute is None:
+                raise tidak_ada("Alamat")
+            data = self.baca_json() if rute.isi == "json" else {}
+            isian = {k: v[0] for k, v in parse_qs(query, keep_blank_values=True).items()}
+            balasan = rute.aksi(http_api.Permintaan(self, con, saya, data, args, isian))
+            hasil = semua(con, saya) if balasan.data is None else balasan.data
+        self.kirim_json(200, hasil, balasan.header)
+
+    def _berkas(self, jalur, query):
+        aplikasi = self.server.aplikasi
+        with db.sambungan(aplikasi.konfig.jalur_db) as con:
+            self._wajib_masuk(con)
+            cocok = re.fullmatch(r"/berkas/([0-9]{1,15})", jalur)
+            if not cocok or self.command != "GET":
+                raise tidak_ada("Berkas")
+            unduh = parse_qs(query).get("unduh") == ["1"]
+            kirim_berkas(self, con, aplikasi.penyimpanan, int(cocok.group(1)), unduh)
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def __init__(self, aplikasi: Aplikasi):
+        self.aplikasi = aplikasi
+        super().__init__((aplikasi.konfig.host, aplikasi.konfig.port), Penangan)
+
+    def handle_error(self, request, client_address):
+        jenis = sys.exception()
+        if not isinstance(jenis, (ConnectionError, TimeoutError)):
+            print(f"Galat koneksi: {type(jenis).__name__}", file=sys.stderr, flush=True)
+
+
+def buat_server(konfig: Konfig) -> Server:
+    skema.siapkan(konfig)
+    return Server(Aplikasi(konfig, PenyimpananLokal(konfig.dir_berkas), Pembatas()))

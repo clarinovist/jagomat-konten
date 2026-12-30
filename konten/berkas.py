@@ -1,0 +1,51 @@
+"""Baris lampiran. Berkas fisik boleh dipakai lebih dari satu baris."""
+
+from pathlib import PurePosixPath
+
+from . import db
+from .jenis_berkas import AKHIRAN
+
+NAMA_MAKS = 200
+
+
+def nama_aman(nama: str, tipe: str) -> str:
+    """Nama hanya disimpan sebagai teks tampilan; tidak pernah dipakai sebagai jalur."""
+    dasar = PurePosixPath(nama.replace("\\", "/")).name
+    bersih = "".join(c for c in dasar if c.isprintable()).strip()
+    return bersih[-NAMA_MAKS:] or f"berkas.{AKHIRAN[tipe]}"
+
+
+def pasang(con, lampiran: dict, **pemilik) -> int:
+    """lampiran: kunci, nama, tipe, ukuran. pemilik: konten_id/platform, story_tgl, atau iklan_id/slot."""
+    return db.sisipkan(con, "berkas", {**lampiran, **pemilik})
+
+
+def lepas(con, syarat: str, nilai: tuple) -> list[str]:
+    """Hapus baris yang cocok (syarat hanya dari kode) dan kembalikan kuncinya."""
+    kunci = [b["kunci"] for b in con.execute(f"SELECT kunci FROM berkas WHERE {syarat}", nilai)]
+    con.execute(f"DELETE FROM berkas WHERE {syarat}", nilai)
+    return kunci
+
+
+def bersihkan(con, penyimpanan, kunci: list[str]) -> None:
+    """Panggil SETELAH transaksi berhasil: hapus berkas fisik yang tidak dipakai baris mana pun."""
+    for satu in set(kunci):
+        if not con.execute("SELECT 1 FROM berkas WHERE kunci = ?", (satu,)).fetchone():
+            penyimpanan.hapus(satu)
+
+
+def pemakaian(con) -> dict:
+    """Berkas yang dipakai bersama dihitung sekali."""
+    sql = """SELECT COUNT(*) AS jumlah, COALESCE(SUM(ukuran), 0) AS terpakai_byte
+             FROM (SELECT kunci, MAX(ukuran) AS ukuran FROM berkas GROUP BY kunci)"""
+    return dict(con.execute(sql).fetchone())
+
+
+def bentuk(baris) -> dict:
+    return {
+        "id": baris["id"],
+        "nama": baris["nama"],
+        "tipe": baris["tipe"],
+        "ukuran": baris["ukuran"],
+        "url": f"/berkas/{baris['id']}",
+    }

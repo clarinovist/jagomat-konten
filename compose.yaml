@@ -1,0 +1,28 @@
+# Dashboard konten, kelak https://konten.jagomat.id. Belum dipasang dan image-nya belum pernah dibangun.
+# Hanya diterbitkan ke 127.0.0.1; nginx host yang menghadap internet.
+services:
+  konten:
+    build: .
+    image: jagomat-konten:lokal
+    restart: unless-stopped
+    ports: ["127.0.0.1:8790:8790"]
+    environment:
+      KONTEN_HTTPS: "1"
+      KONTEN_PROXY: "1"
+    volumes:
+      - ./data:/data # pemilik folder di host: uid 10026, mode 700
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8790/', timeout=5)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
