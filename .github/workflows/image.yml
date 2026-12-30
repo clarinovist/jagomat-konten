@@ -1,0 +1,62 @@
+name: Tes dan image
+
+# Push ke main menguji lalu membangun image. Pemasangan ke server TIDAK otomatis: lihat docs/PASANG.md.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/clarinovist/jagomat-konten
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Tes server
+        run: python -W error -m unittest discover -s tests
+      - name: Bangun image
+        run: >-
+          docker build --label org.opencontainers.image.revision=${{ github.sha }}
+          --label org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          -t "$IMAGE:sha-${{ github.sha }}" .
+      - name: Coba image dengan pembatasan yang sama seperti di server
+        env:
+          KONTEN_IMAGE: ${{ env.IMAGE }}:sha-${{ github.sha }}
+        run: |
+          set -euo pipefail
+          sudo install -d -o 10026 -g 10026 -m 700 data
+          docker compose up -d
+          for _ in $(seq 20); do curl -fsS -o /dev/null http://127.0.0.1:8790/ && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8790/ | grep -q 'js/app.js'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8790/api/semua)" = 401
+          sandi="uji-$(openssl rand -hex 12)"
+          printf '%s\n' "$sandi" | docker compose exec -T konten python3 kelola.py akun uji --peran pemilik
+          printf '{"nama":"uji","sandi":"%s"}' "$sandi" | curl -fsS -D kepala.txt -o /dev/null \
+            -H 'Content-Type: application/json' -H 'X-Konten: 1' -H 'X-Real-IP: 203.0.113.9' \
+            --data-binary @- http://127.0.0.1:8790/api/masuk
+          grep -i '^set-cookie:' kepala.txt | grep -qi 'secure'
+          docker compose down
+      - name: Dorong ke GHCR
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:sha-${{ github.sha }}"
+          echo "Image: $(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:sha-${{ github.sha }}")" >> "$GITHUB_STEP_SUMMARY"

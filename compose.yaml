@@ -1,9 +1,10 @@
-# Dashboard konten, kelak https://konten.jagomat.id. Belum dipasang dan image-nya belum pernah dibangun.
+# Dashboard konten, https://konten.jagomat.id. Image dibangun di GitHub Actions; server hanya menariknya.
+# KONTEN_IMAGE diisi di .env di sebelah berkas ini, selalu memakai digest (lihat docs/PASANG.md).
 # Hanya diterbitkan ke 127.0.0.1; nginx host yang menghadap internet.
 services:
   konten:
-    build: .
-    image: jagomat-konten:lokal
+    image: ${KONTEN_IMAGE:?isi KONTEN_IMAGE di .env}
+    container_name: jagomat-konten
     restart: unless-stopped
     ports: ["127.0.0.1:8790:8790"]
     environment:

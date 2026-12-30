@@ -1,7 +1,6 @@
 # Dashboard konten Jagomat
 
-Jadwal, berkas, caption, insight, evaluasi, bank ide, dan iklan dalam satu tempat. Kelak di
-`https://konten.jagomat.id`; sekarang baru berjalan di laptop.
+Jadwal, berkas, caption, insight, evaluasi, bank ide, dan iklan dalam satu tempat, di `https://konten.jagomat.id`.
 
 Python 3.12+ tanpa paket tambahan, SQLite, dan halaman statis. Rancangan dan API: [docs/KONTRAK.md](docs/KONTRAK.md).
 Tampilan acuan: `docs/desain/mockup.html`.
@@ -27,13 +26,9 @@ Jangan mengunggah foto, suara, atau data anak dan orang tua.
 
 `nice -n 10 python3 -W error -m unittest discover -s tests`
 
-## Sebelum dipasang ke server (perlu izin Pemilik)
+## Memasang
 
-- nginx: teruskan `Host` asli dan `X-Real-IP`, `client_max_body_size 500m`, `proxy_request_buffering off`, HTTPS.
-  Tanpa `Host` asli semua perubahan ditolak 403.
-- `KONTEN_HTTPS=1` dan `KONTEN_PROXY=1` (sudah ada di `compose.yaml`).
-- Impor dijalankan di laptop, lalu folder `data/` disalin; benih menunjuk ke berkas di laptop.
-- Cadangan terjadwal dan uji pemulihan.
+Lihat [docs/PASANG.md](docs/PASANG.md). Benih menunjuk ke berkas di laptop, jadi impor dijalankan di laptop lalu `data/` disalin.
 
 ## Belum ada
 
