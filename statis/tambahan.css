@@ -1,0 +1,53 @@
+/* Tambahan di luar mockup: pengganti style inline (ditolak CSP), galat, unggah, dan sasaran sentuh. */
+[hidden]{display:none!important}
+.sprite{position:absolute}
+svg.lj{overflow:visible}
+nav svg.logo{height:29px}
+.w-ig{--w:var(--ig)}.w-tt{--w:var(--tt)}.w-yt{--w:var(--yt)}
+.kpi .isi-grafik{fill:var(--w);opacity:.1}.kpi .garis-grafik{fill:none;stroke:var(--w);stroke-width:2.500}
+.kpi .kosong{padding:24px 16px;margin:12px 0}
+.kpi .aksi a,.kpi .aksi button{flex:1 1 auto}
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mt14{margin-top:14px}.mt18{margin-top:18px}.mt22{margin-top:22px}
+.mb10{margin-bottom:10px}.mb12{margin-bottom:12px}.mb14{margin-bottom:14px}
+small.blokir{display:block}.rapat{margin:0;align-items:center}.pilih .hp{display:none}.lebar68{max-width:68ch}.tengah{align-items:center}
+.kembali{display:inline-flex;align-items:center;min-height:44px}
+.sb{min-height:44px}
+.sb.lalu{color:var(--redup)}
+button:disabled,input:disabled,textarea:disabled{cursor:default;opacity:.6}
+.pilih button[aria-pressed=true]:disabled{opacity:.8}
+.hr button:disabled{opacity:.35}
+.pilih-kalender{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#galat{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#fdecea;color:#8f2618;border:1px solid #f1b8ae;border-radius:12px;padding:10px 14px;margin-bottom:18px;font-weight:600}
+.pesan-galat{color:#8f2618;font-weight:600;background:#fdecea;border-radius:10px;padding:8px 12px}
+.pesan-galat:empty{display:none}
+dialog .pesan-galat{margin-top:14px}
+dialog .aksi{margin-top:20px}
+.geser figure{flex:0 0 100%;margin:0;scroll-snap-align:center;display:flex;flex-direction:column;gap:6px}
+.geser figure img,.geser figure video{width:100%;max-height:520px;object-fit:contain;border-radius:14px;background:var(--bg)}
+figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--redup);overflow-wrap:anywhere}
+.st video{width:100%;height:100%;object-fit:cover;display:block}
+.rasio video{width:100%;height:100%;object-fit:cover;display:block}
+.satu .geser figure img,.satu .geser figure video{aspect-ratio:9/16;object-fit:contain}
+.kemajuan{margin-top:10px;font-size:14px}.kemajuan progress{width:100%;height:12px;accent-color:var(--teal)}
+.unggah.sibuk{cursor:default;opacity:.6}
+.hapus-kecil{min-height:44px;padding:0 12px;font-size:14px;flex:none}
+.blok .pilih{justify-content:flex-end}
+.catatan-teks{white-space:pre-wrap;overflow-wrap:anywhere}
+h1,h2,h3,.baris b,.ev,.ide p{overflow-wrap:anywhere}
+.pengguna{margin-top:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+nav a.pengguna{display:block;line-height:46px;color:var(--redup);font-size:14px;flex:none}
+nav .keluar{flex:none}
+.pintu form{text-align:left}
+.pintu .sandi .tombol{width:auto;flex:none}
+.pintu .lj,#dlg-masuk .lj{width:150px;height:31px}
+#dlg-masuk{width:min(460px,calc(100vw - 16px));background:var(--bg);text-align:center}
+#dlg-masuk .kartu{padding:0;border:0;background:none;display:grid;gap:14px;text-align:left}
+.atr .isian{margin:0}
+.tema textarea{min-height:46px;margin:0}
+.sandi-baru{display:block;font:600 19px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);border-radius:10px;padding:12px;overflow-wrap:anywhere;margin-top:12px}
+.tombol.bahaya{border-color:var(--koral);color:var(--koral)}
+.lebar860{max-width:860px}
+fieldset.polos{border:0;margin:0;padding:0;min-width:0}
+.baris small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+@media(max-width:820px){nav a.pengguna,nav .keluar{display:none}nav svg.logo{display:none}.pilih .hp{display:inline-flex}}
+@media(max-width:600px){dialog{width:calc(100vw - 16px);max-width:none;padding:14px}.hr{gap:2px}.kartu{padding:16px}.juara{gap:18px}}
