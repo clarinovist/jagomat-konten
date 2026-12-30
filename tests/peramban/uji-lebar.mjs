@@ -3,13 +3,14 @@
 // UJI_FOTO=folder untuk menyimpan tangkapan layar.
 import path from 'node:path';
 import { mulai, masuk, cek, rekap } from './pengemudi.mjs';
+import { geser, pembantu } from './semai.mjs';
 
 const FOTO = process.env.UJI_FOTO;
 const PERIKSA = (lebar) => `(()=>{
   const luar = [...document.querySelectorAll('#isi *, nav *, dialog[open] *')]
     .filter((e) => e.getBoundingClientRect().right > ${lebar} + 1 && !e.closest('.gulir, .baris-story, .minggu-story, svg'))
     .slice(0, 4).map((e) => e.tagName + '.' + e.className);
-  const kecil = [...document.querySelectorAll('button, a.tombol, a.kembali, nav a, input:not([type=file]):not([hidden]), textarea')]
+  const kecil = [...document.querySelectorAll('button, a.tombol, a.kembali, .jejak a, nav a, input:not([type=file]):not([hidden]), textarea')]
     .filter((e) => e.getClientRects().length && !e.disabled)
     .map((e) => ({ e, k: e.getBoundingClientRect() }))
     .filter(({ k }) => k.width && (k.height < 43.5 || k.width < 38))
@@ -34,6 +35,48 @@ async function semai() {
   await h.api('POST', '/api/bank', { jenis: 'ide', judul: panjang, kelompok: 'Guru menjawab' });
   await h.api('POST', '/api/evaluasi', { dari: d.hari_ini, sampai: d.hari_ini, kelompok: 'ig', konten_id: tayang.id, alasan: panjang, ide: panjang });
   return h.api('GET', '/api/semua');
+}
+
+/** Konten berlabel, jejak pakai ulang, dan cukup ide supaya kaki daftar muncul. */
+async function semaiPustaka(kini) {
+  const p = pembantu(h);
+  const buat = async (judul, mundur, bagi) => {
+    const c = await p.buat({ judul, tgl: geser(kini, -mundur), kelompok: 'Soal tebak', platform: ['ig', 'tt'] });
+    await p.tayangkan(c.id, 'ig', bagi, panjang);
+    return c;
+  };
+  const menang = await buat(`Menang. ${panjang}`, 9, 200);
+  await buat('Pembanding satu', 10, 20);
+  await buat('Pembanding dua', 11, 20);
+  await p.wajib(h.api('POST', `/api/konten/${menang.id}/ulang`, { tgl: geser(kini, 2), judul: 'Ulangan' }), 'ulang');
+  for (let i = 0; i < 14; i += 1) await p.wajib(h.api('POST', '/api/bank', { jenis: 'ide', judul: `Ide ${i}` }), 'ide');
+  const d = await p.semua();
+  return { menang, ulangan: d.konten.find((c) => c.judul === 'Ulangan') };
+}
+
+async function jelajahPustaka(lebar, { menang, ulangan }) {
+  for (const [nama, rute] of [['hasil-winning', `konten-${menang.id}`], ['jejak-asal', `konten-${ulangan.id}`], ['evaluasi-kelompok', 'evaluasi']]) {
+    await h.hash(rute);
+    await periksa(lebar, nama);
+  }
+  await h.hash('bank');
+  await h.klik('[data-aksi="tab-bank"][data-v="ide"]');
+  await periksa(lebar, 'bank-banyak');
+  await h.klik('[data-aksi="tab-bank"][data-v="pustaka"]', 900);
+  await periksa(lebar, 'pustaka-kartu');
+  await h.klik('[data-aksi="pst-buka"]');
+  await periksa(lebar, 'pustaka-saring');
+  await h.klik('[data-aksi="pst"][data-bidang="th"]:not([data-v=""])', 900);
+  await periksa(lebar, 'pustaka-bulan');
+  await h.klik('[data-aksi="pst-hapus"]', 900);
+  await h.klik('[data-aksi="pst-buka"]');
+  await h.klik('[data-aksi="pst"][data-v="daftar"]', 600);
+  await periksa(lebar, 'pustaka-daftar');
+  await h.klik('[data-aksi="pst"][data-v="kartu"]');
+  await h.klik(`#pisi [data-aksi="pakai-ulang"][data-v="${menang.id}"]`);
+  await h.klik(`#dlg [data-aksi="f-tgl"]:not([data-v=""]):not([disabled])`);
+  await periksa(lebar, 'dialog-ulang');
+  await h.klik('#dlg [data-aksi="dialog-tutup"]');
 }
 
 async function periksa(lebar, nama) {
@@ -71,14 +114,23 @@ try {
   await h.buka();
   await masuk(h);
   const d = await semai();
+  const lain = await semaiPustaka(d.hari_ini);
   await h.segar();
-  for (const lebar of [500, 360]) await jelajah(lebar, d);
+  for (const lebar of [500, 360]) {
+    await jelajah(lebar, d);
+    await jelajahPustaka(lebar, lain);
+  }
   if (FOTO) {
     await h.ukuran(1360, 900);
     for (const r of ['home', 'jadwal', 'evaluasi', 'aturan-jadwal', `konten-${d.konten[1].id}`, 'bank', 'iklan']) {
       await h.hash(r);
       await h.foto(path.join(FOTO, `1360-${r}.png`));
     }
+    await h.hash(`konten-${lain.menang.id}`);
+    await h.foto(path.join(FOTO, '1360-hasil.png'));
+    await h.hash('bank');
+    await h.klik('[data-aksi="tab-bank"][data-v="pustaka"]', 900);
+    await h.foto(path.join(FOTO, '1360-pustaka.png'));
   }
   rekap(h.catatan);
 } finally {

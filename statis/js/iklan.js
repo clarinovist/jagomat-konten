@@ -2,7 +2,7 @@
 import { esc, angka, rupiah } from './util.js';
 import { data, ui } from './keadaan.js';
 import { cariIklan, asetIklanLengkap } from './model.js';
-import { kepala, kolom, kosong, media, pil, pilihan, tautanKembali, tombol, tombolAturan } from './komponen.js';
+import { kepala, kolom, kosong, media, mediaKecil, pil, pilihan, tautanKembali, tombol, tombolAturan } from './komponen.js';
 import { areaUnggah } from './berkas.js';
 
 export const DANA_PILIHAN = [100000, 200000, 300000];
@@ -13,7 +13,7 @@ const teksPesan = (a) => data().kampanye.pesan?.[a.pesan_ke - 1] ?? '';
 
 const tandaLengkap = (a) => (asetIklanLengkap(a) ? pil('Sudah', 'Lengkap') : pil('kurang', 'Perlu aset'));
 function pratinjau(b, rasio, butuh) {
-  return `<span class="rasio ${rasio}${b ? '' : ' belum'}">${b ? media(b, butuh, true) : `Perlu ${butuh}`}</span>`;
+  return `<span class="rasio ${rasio}${b ? '' : ' belum'}">${b ? mediaKecil(b, butuh) : `Perlu ${butuh}`}</span>`;
 }
 
 function kartuPesan(k) {

@@ -11,6 +11,16 @@ export function pilStatus(s) {
   if (s === 'Perlu aset') return pil('kurang', s);
   return pil(/ dari /.test(s) ? 'Draf' : esc(s.split(' ')[0]), esc(s));
 }
+const KELAS_LABEL = { Winning: 'win', 'Tidak winning': 'tdk' };
+export const capL = (label) => pil(KELAS_LABEL[label] ?? 'blm', esc(label));
+/** Status dan label hasil. Status "Sudah tayang" diwakili labelnya; "N dari M tayang" tetap ditulis. */
+export function pilKeadaan({ status, label, arsip }) {
+  if (arsip) return pil('', 'Diarsipkan');
+  if (!label) return pilStatus(status);
+  return (status === TAYANG ? '' : pilStatus(status)) + capL(label);
+}
+export const pilKonten = (c) => pilKeadaan({ status: statusKonten(c), label: c.label });
+
 export const logos = (c) => `<span class="logos">${platformKonten(c).map(lg).join('')}</span>`;
 
 const atribut = (kamus) =>
@@ -55,6 +65,20 @@ export function media(b, alt, diam = false) {
   return `<video src="${esc(b.url)}" ${mode} preload="metadata" playsinline aria-label="${esc(alt)}"></video>`;
 }
 
+/** Gambar kecil bila sudah ada; kalau belum, pratinjau dari berkas aslinya. */
+export const mediaKecil = (b, alt) =>
+  (b.mini ? `<img src="${esc(b.mini)}" alt="${esc(alt)}" loading="lazy">` : media(b, alt, true));
+
+/** Kaki daftar panjang: jumlah, kemajuan, "Tampilkan N lagi", dan "Kembali ke atas". */
+export function kakiDaftar({ tampil, total, per, nama, aksi, mati }) {
+  const maju = tampil < total
+    ? `<div class="maju" aria-hidden="true"><i data-lebar="${Math.round((tampil / total) * 100)}"></i></div>` : '';
+  const lagi = tampil < total
+    ? tombol({ aksi, isi: `Tampilkan ${Math.min(per, total - tampil)} lagi`, kelas: 'tombol utama', mati }) : '';
+  const atas = total > 6 ? tombol({ aksi: 'ke-atas', isi: 'Kembali ke atas' }) : '';
+  return `<div class="bawah"><p class="kecil">Menampilkan ${tampil} dari ${total} ${nama}</p>${maju}<div class="aksi">${lagi}${atas}</div></div>`;
+}
+
 const barisDasar = ({ aksi, id, pf, tgl, jam, judul, ket, kanan }) =>
   `<button type="button" class="baris" data-aksi="${aksi}" data-v="${esc(id)}"${pf ? ` data-pf="${pf}"` : ''}>
     <span class="tgl"><b>${tgl ? pendek(tgl) : 'Tanpa'}</b>${tgl ? esc(jam) : 'tanggal'}</span>
@@ -65,7 +89,7 @@ export const baris = (c, ket, pf) =>
   barisDasar({
     aksi: 'buka-konten', id: c.id, pf, tgl: c.tgl, jam: c.jam, judul: c.judul,
     ket: ket || [c.kode, BENTUK[c.bentuk]].filter(Boolean).join(', '),
-    kanan: logos(c) + pilStatus(statusKonten(c)),
+    kanan: logos(c) + pilKonten(c),
   });
 
 export function barisStory(s, ket) {

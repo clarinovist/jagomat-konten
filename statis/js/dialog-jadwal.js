@@ -1,10 +1,10 @@
-// Dialog "Jadwalkan konten" dan "Ubah jadwal", dengan kalender kecil.
+// Dialog "Jadwalkan konten", "Ubah jadwal", dan "Pakai ulang konten", dengan kalender kecil.
 import { PF, BENTUK, JAM, HARI, HARI_SINGKAT, esc, deretMinggu, senin, geserHari, selisih, pendek, panjang } from './util.js';
-import { data, ui, ubahUI, gambar } from './keadaan.js';
+import { data, baca, ui, ubahUI, gambar } from './keadaan.js';
 import { kirim } from './api.js';
 import { $, jalankan, galat, toast, tandaElemen } from './aksi.js';
 import { bukaDialog, tutupDialog } from './dialog.js';
-import { bolehPlatform, platformKonten, cariKonten } from './model.js';
+import { bolehPlatform, platformKonten, cariKonten, statusKonten, pernahTayang } from './model.js';
 import { lg, pilihan, tombol } from './komponen.js';
 import { JUMLAH_MINGGU, mingguJadwal } from './jadwal.js';
 
@@ -48,6 +48,25 @@ function penuh() {
     ? `<p class="peringatan">${padat.map((k) => PF[k]).join(' dan ')} sudah punya ${maks} posting hari itu. Tetap bisa disimpan.</p>` : '';
 }
 
+/** Peringatan bila versi lama baru saja tayang; tetap boleh disimpan. */
+function terlaluDekat() {
+  const { asal, tgl } = isian;
+  if (!asal?.diposting || !asal.tgl || !tgl) return '';
+  const { jeda_ulang: jeda } = data().aturan.bank;
+  const n = selisih(asal.tgl, tgl);
+  return n < jeda
+    ? `<p class="peringatan">Versi lamanya baru tayang ${n} hari sebelumnya. Jarak di aturan ${jeda} hari. Tetap bisa disimpan.</p>` : '';
+}
+
+function bagianKelompok() {
+  const daftar = [...new Set([...data().aturan.bank.kelompok, isian.kelompok])].filter(Boolean);
+  if (!daftar.length) return '';
+  const tombolnya = daftar.map((k) => pilihan({ aksi: 'f-kel', v: k, isi: esc(k), on: isian.kelompok === k })).join('');
+  return `<h3>Kelompok</h3><div class="pilih">${tombolnya}</div>`;
+}
+
+const judulDialog = () => (isian.id ? 'Ubah jadwal' : isian.ulang ? 'Pakai ulang konten' : 'Jadwalkan konten');
+
 function bagianBaru() {
   const bentuk = Object.keys(BENTUK)
     .map((j) => pilihan({ aksi: 'f-bentuk', v: j, isi: BENTUK[j], on: isian.bentuk === j })).join('');
@@ -61,8 +80,8 @@ function gambarForm(fokus) {
   const bawaan = Object.keys(BENTUK).map(jamBawaan);
   const daftarJam = [...new Set([...JAM, ...bawaan, isian.jam])].sort();
   const jam = daftarJam.map((j) => pilihan({ aksi: 'f-jam', v: j, isi: esc(j), on: isian.jam === j })).join('');
-  bukaDialog(`<h2 id="djudul">${isian.id ? 'Ubah jadwal' : 'Jadwalkan konten'}</h2>${isian.id ? '' : bagianBaru()}
-    ${bagianTanggal()}<h3>Jam</h3><div class="pilih">${jam}</div>
+  bukaDialog(`<h2 id="djudul">${judulDialog()}</h2>${isian.id ? '' : bagianBaru()}
+    ${bagianTanggal()}${terlaluDekat()}<h3>Jam</h3><div class="pilih">${jam}</div>${bagianKelompok()}
     <div class="aksi mt22">${tombol({ aksi: 'f-simpan', isi: 'Simpan jadwal', kelas: 'tombol utama' })}
     ${tombol({ aksi: 'dialog-tutup', isi: 'Batal' })}</div>`);
   if (fokus) $(`#dlg ${fokus}`)?.focus();
@@ -72,7 +91,7 @@ export function bukaBaru(bankId) {
   const ide = data().bank.find((b) => String(b.id) === String(bankId));
   const bentuk = ide?.bentuk || 'reels';
   isian = {
-    bankId: ide?.id, judul: ide?.judul ?? '', catatan: ide?.catatan ?? '', bentuk,
+    bankId: ide?.id, judul: ide?.judul ?? '', catatan: ide?.catatan ?? '', bentuk, kelompok: ide?.kelompok ?? '',
     pf: platformBawaan(bentuk), tgl: undefined, jam: jamBawaan(bentuk), jamDipilih: false, geser: 0,
   };
   gambarForm();
@@ -80,7 +99,32 @@ export function bukaBaru(bankId) {
 
 export function bukaPindah(id) {
   const c = cariKonten(data(), id);
-  isian = { id: c.id, bentuk: c.bentuk, pf: platformKonten(c), tgl: c.tgl ?? null, jam: c.jam, geser: 0 };
+  isian = {
+    id: c.id, bentuk: c.bentuk, pf: platformKonten(c), tgl: c.tgl ?? null, jam: c.jam, kelompok: c.kelompok ?? '', geser: 0,
+  };
+  gambarForm();
+}
+
+/** Isian konten lama, dari jendela data atau dari Pustaka. */
+function sumberUlang(id) {
+  const c = cariKonten(data(), id);
+  if (c) {
+    const diposting = pernahTayang(statusKonten(c));
+    return { judul: c.judul, bentuk: c.bentuk, pf: platformKonten(c), kelompok: c.kelompok, tgl: c.tgl, diposting };
+  }
+  const b = baca().pustaka.hasil?.butir.find((x) => String(x.id) === String(id));
+  if (!b) return null;
+  const diposting = !b.arsip && pernahTayang(b.status);
+  return { judul: b.judul, bentuk: b.bentuk, pf: Object.keys(b.platform), kelompok: b.kelompok, tgl: b.tgl, diposting };
+}
+
+export function bukaUlang(id) {
+  const s = sumberUlang(id);
+  if (!s) return;
+  isian = {
+    ulang: id, judul: s.judul, bentuk: s.bentuk, pf: s.pf, kelompok: s.kelompok ?? '',
+    asal: { tgl: s.tgl, diposting: s.diposting }, tgl: undefined, jam: jamBawaan(s.bentuk), jamDipilih: false, geser: 0,
+  };
   gambarForm();
 }
 
@@ -89,6 +133,7 @@ const ubahan = {
   'f-pf': (v) => ({ pf: isian.pf.includes(v) ? isian.pf.filter((k) => k !== v) : [...isian.pf, v] }),
   'f-tgl': (v) => ({ tgl: v || null }),
   'f-jam': (v) => ({ jam: v, jamDipilih: true }),
+  'f-kel': (v) => ({ kelompok: isian.kelompok === v ? '' : v }),
   'f-geser': (v) => ({ geser: Math.max(0, isian.geser + Number(v)) }),
 };
 
@@ -109,9 +154,10 @@ function tunjukkan(tgl) {
 }
 
 async function buat() {
-  const { judul, bentuk, pf, tgl, jam, bankId, catatan } = isian;
-  await kirim('POST', '/api/konten', {
-    judul: judul.trim(), bentuk, platform: pf, tgl, jam,
+  const { judul, bentuk, pf, tgl, jam, kelompok, ulang, bankId, catatan } = isian;
+  const jalur = ulang === undefined ? '/api/konten' : `/api/konten/${encodeURIComponent(ulang)}/ulang`;
+  await kirim('POST', jalur, {
+    judul: judul.trim(), bentuk, platform: pf, tgl, jam, kelompok,
     ...(bankId !== undefined && { bank_id: bankId }), ...(catatan && { catatan }),
   });
   ubahUI({ filter: 'semua', tampil: ui().tampil === 'story' ? 'kalender' : ui().tampil });
@@ -123,9 +169,9 @@ function simpan(el) {
     || (!isian.id && !isian.pf.length && 'Pilih minimal satu platform.')
     || (isian.tgl === undefined && 'Pilih tanggalnya dulu, atau "Belum ditentukan".');
   if (kurang) { galat(kurang); return; }
-  const { id, tgl, jam } = isian;
+  const { id, tgl, jam, kelompok } = isian;
   jalankan(el, async () => {
-    if (id) await kirim('PATCH', `/api/konten/${id}`, { tgl, jam });
+    if (id) await kirim('PATCH', `/api/konten/${id}`, { tgl, jam, kelompok });
     else await buat();
     tunjukkan(tgl);
     tutupDialog();
@@ -139,6 +185,7 @@ export const aksi = {
   'jadwal-baru': () => bukaBaru(),
   'jadwalkan-ide': (el) => bukaBaru(el.dataset.v),
   'ubah-jadwal': (el) => bukaPindah(el.dataset.v),
+  'pakai-ulang': (el) => bukaUlang(el.dataset.v),
   ...Object.fromEntries(Object.keys(ubahan).map((n) => [n, pilih])),
   'f-simpan': simpan,
 };

@@ -2,10 +2,10 @@
 import { esc, bolehLink } from './util.js';
 import { data, ui, setUI, ubahUI, gambar, hapusDraf, nilaiDraf } from './keadaan.js';
 import { kirim } from './api.js';
-import { jalankan, toast, galat } from './aksi.js';
+import { $, jalankan, toast, galat } from './aksi.js';
 import { bukaDialog, tutupDialog, konfirmasi, grupPilihan, terpilih } from './dialog.js';
 import { kolom } from './komponen.js';
-import { drafBank, kelompokDipilih } from './bank.js';
+import { drafBank, kelompokDipilih, PER_BANK } from './bank.js';
 
 const cari = (id) => data().bank.find((b) => String(b.id) === String(id));
 const baca = (form, nama) => form.elements.namedItem(nama)?.value.trim() ?? '';
@@ -83,16 +83,29 @@ function hapus(el) {
   });
 }
 
+function tampilkanLagi() {
+  const lama = ui().nBank;
+  setUI({ nBank: lama + PER_BANK });
+  document.querySelectorAll('.ide article')[lama]?.querySelector('button')?.focus({ preventScroll: true });
+}
+
+function keAtas() {
+  scrollTo(0, 0);
+  ($('#pcari') ?? $('.kepala a.tombol'))?.focus({ preventScroll: true });
+}
+
 export const formulir = { bank: simpan, 'bank-ubah': simpanUbah };
 export const aksi = {
-  'tab-bank': (el) => setUI({ tabBank: el.dataset.v }),
-  kelompok: (el) => setUI({ kel: ui().kel === el.dataset.v ? '' : el.dataset.v }),
+  'tab-bank': (el) => setUI({ tabBank: el.dataset.v, nBank: PER_BANK }),
+  kelompok: (el) => setUI({ kel: ui().kel === el.dataset.v ? '' : el.dataset.v, nBank: PER_BANK }),
+  'bank-lagi': tampilkanLagi,
+  'ke-atas': keAtas,
   'bank-ubah': dialogUbah,
   'bank-hapus': hapus,
   'jadi-ide': (el) =>
     jalankan(el, async () => {
       await kirim('PATCH', `/api/bank/${el.dataset.v}`, { jenis: 'ide' });
-      ubahUI({ tabBank: 'ide', kel: '' });
+      ubahUI({ tabBank: 'ide', kel: '', nBank: PER_BANK });
       gambar();
       toast('Dipindah ke ide konten');
     }),

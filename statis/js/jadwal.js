@@ -2,7 +2,7 @@
 import { PF, SEMUA_PF, BENTUK, HARI, TAYANG, esc, deretMinggu, senin, geserHari, pendek, namaPendek, rentang } from './util.js';
 import { data, ui, setUI } from './keadaan.js';
 import { platformKonten, statusKonten, storyHari, storyDipakai, siap, labelStory, urutJadwal } from './model.js';
-import { baris, kepala, lg, logos, media, pil, pilPf, pilihan, tombol, tombolAturan, kosong } from './komponen.js';
+import { baris, capL, kepala, lg, logos, mediaKecil, pil, pilPf, pilihan, tombol, tombolAturan, kosong } from './komponen.js';
 
 export const JUMLAH_MINGGU = 5;
 export const layarSempit = () => matchMedia('(max-width:820px)').matches;
@@ -12,7 +12,7 @@ export const mingguJadwal = () => {
   return deretMinggu(awal, JUMLAH_MINGGU);
 };
 
-const storyAtas = (s) => (siap(s) ? media(s.berkas[0], `Pratinjau story ${s.tema}`, true) : '');
+const storyAtas = (s) => (siap(s) ? mediaKecil(s.berkas[0], `Pratinjau story ${s.tema}`) : '');
 const seniStory = (s) =>
   (siap(s) ? `<span class="st">${storyAtas(s)}</span>` : `<span class="st kosongan">${esc(labelStory(data(), s))}</span>`);
 
@@ -42,10 +42,19 @@ function daftarMinggu(minggu, konten) {
   return bagian || kosong('Belum ada jadwal', 'Tidak ada konten pada rentang ini.');
 }
 
+/** Label hasil di kalender; "N dari M tayang" selalu tetap ditulis. */
+function kakiAcara(c) {
+  const status = statusKonten(c);
+  const winning = c.label === 'Winning';
+  const teks = c.label === 'Tidak winning' && status === TAYANG ? c.label : status;
+  const ket = winning && status === TAYANG ? '' : `<span>${esc(teks)}</span>`;
+  return `<span class="kaki">${logos(c)}${winning ? capL('Winning') : ''}${ket}</span>`;
+}
+
 const acaraKalender = (c) =>
   `<button type="button" class="ev ${esc(c.bentuk)}" data-aksi="buka-konten" data-v="${esc(c.id)}">
     <span class="jn">${BENTUK[c.bentuk] ?? ''}, ${esc(c.jam)}</span>${esc(c.judul)}
-    <span class="kaki">${logos(c)}<span>${esc(statusKonten(c))}</span></span></button>`;
+    ${kakiAcara(c)}</button>`;
 
 function storyKalender(tgl) {
   const s = storyHari(data(), tgl);

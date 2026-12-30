@@ -1,7 +1,8 @@
 // Galeri berkas, area unggah dengan kemajuan, unduh, dan hapus.
 import { kirim, unggahKeServer } from './api.js';
 import { $, galat, hapusGalat, toast } from './aksi.js';
-import { baca, gambar, setUnggahan } from './keadaan.js';
+import { baca, data, gambar, setUnggahan } from './keadaan.js';
+import { buatMini, berkasBaru } from './mini.js';
 import { konfirmasi } from './dialog.js';
 import { media, tombol } from './komponen.js';
 import { pastikanStory } from './simpan-story.js';
@@ -70,7 +71,10 @@ async function unggahSemua(kunci, param, berkas) {
     const info = { nama: f.name, ke: i + 1, dari: berkas.length, persen: 0 };
     tampilkanKemajuan(kunci, info);
     try {
-      await unggahKeServer(param, f, (persen) => tampilkanKemajuan(kunci, { persen }));
+      const sebelum = data();
+      const hasil = await unggahKeServer(param, f, (persen) => tampilkanKemajuan(kunci, { persen }));
+      const baru = berkasBaru(sebelum, hasil, f.name);
+      if (baru) await buatMini(baru.id, f.type || f.name, async () => f);
       gambar();
     } catch (e) {
       gagal.push(`${f.name}: ${e.message}`);

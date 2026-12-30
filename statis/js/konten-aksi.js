@@ -1,11 +1,12 @@
 // Aksi di halaman detail konten.
-import { PF, TAYANG, esc, bolehLink } from './util.js';
-import { data, ui, gambar, setUI, ubahUI, hapusDraf, nilaiDraf } from './keadaan.js';
+import { PF, TAYANG, esc, bolehLink, pendek } from './util.js';
+import { data, baca, ui, gambar, setUI, ubahUI, setPustaka, hapusDraf, nilaiDraf } from './keadaan.js';
 import { kirim } from './api.js';
 import { $, jalankan, salin, toast, galat } from './aksi.js';
 import { konfirmasi } from './dialog.js';
 import { cariKonten, platformKonten, teksPlatform } from './model.js';
 import { drafTeks } from './konten.js';
+import { drafAlasan } from './konten-hasil.js';
 import { ubahStory } from './simpan-story.js';
 
 const jalurTayang = (id, pf) => `/api/konten/${id}/tayang/${pf}`;
@@ -52,6 +53,47 @@ async function simpanLink(el) {
     if (nilaiDraf(draf, '').trim() === link) hapusDraf(draf);
     gambar();
     toast('Link tersimpan');
+  });
+}
+
+function simpanAlasan(el) {
+  const { id, pf } = el.dataset;
+  const draf = drafAlasan(id, pf);
+  const alasan = nilaiDraf(draf, cariKonten(data(), id).tayang[pf].alasan).trim();
+  jalankan(el, async () => {
+    await kirim('PUT', jalurTayang(id, pf), { alasan });
+    if (nilaiDraf(draf, '').trim() === alasan) hapusDraf(draf);
+    gambar();
+    toast('Alasan tersimpan');
+  });
+}
+
+function arsipkan(el) {
+  const c = cariKonten(data(), el.dataset.v);
+  konfirmasi({
+    judul: 'Arsipkan konten?',
+    pesan: `<b>${esc(c.judul)}</b> akan hilang dari jadwal dan daftar. Bisa dikembalikan dari Bank, Pustaka.`,
+    ya: 'Ya, arsipkan',
+    kelas: 'bahaya',
+    saatYa: async () => {
+      await kirim('DELETE', `/api/konten/${c.id}`);
+      ubahUI({ ubah: null });
+      location.hash = 'jadwal';
+      toast('Diarsipkan. Bisa dikembalikan dari Bank, Pustaka');
+    },
+  });
+}
+
+/** Keluarkan dari arsip; saringan Pustaka kembali ke Semua supaya kontennya terlihat. */
+function kembalikan(el) {
+  const id = el.dataset.v;
+  const tgl = baca().pustaka.hasil?.butir.find((b) => String(b.id) === id)?.tgl ?? baca().luar[id]?.tgl;
+  jalankan(el, async () => {
+    await kirim('POST', `/api/konten/${encodeURIComponent(id)}/kembalikan`);
+    const { saring } = baca().pustaka;
+    setPustaka({ saring: { ...saring, st: 'semua' } });
+    gambar();
+    toast(tgl ? `Kembali ke jadwal, ${pendek(tgl)}` : 'Konten dikembalikan');
   });
 }
 
@@ -118,19 +160,7 @@ export const aksi = {
     const teks = bidang === 'tags' ? c.tags : teksPlatform(c, pf, bidang);
     salin(teks, el.closest('.blok').querySelector('p'));
   },
-  arsip: (el) => {
-    const c = cariKonten(data(), el.dataset.v);
-    konfirmasi({
-      judul: 'Arsipkan konten?',
-      pesan: `<b>${esc(c.judul)}</b> akan hilang dari jadwal dan daftar. Datanya tetap tersimpan.`,
-      ya: 'Ya, arsipkan',
-      kelas: 'bahaya',
-      saatYa: async () => {
-        await kirim('DELETE', `/api/konten/${c.id}`);
-        ubahUI({ ubah: null });
-        location.hash = 'jadwal';
-        toast('Konten diarsipkan');
-      },
-    });
-  },
+  'simpan-alasan': simpanAlasan,
+  arsip: arsipkan,
+  kembalikan,
 };

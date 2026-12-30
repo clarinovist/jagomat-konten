@@ -1,6 +1,7 @@
 // Menyegarkan data berkala tanpa mengganggu yang sedang dikerjakan.
 import { data, baca, gambar } from './keadaan.js';
 import { segarkan } from './api.js';
+import { segarkanPustaka } from './pustaka-data.js';
 
 const JEDA_MS = 60000;
 
@@ -29,6 +30,7 @@ async function coba() {
   if (!boleh()) return;
   try {
     if (await segarkan(data, boleh)) gambar();
+    else await segarkanPustaka(boleh);
   } catch (e) {
     // Sesi habis sudah ditangani api.js; gangguan sambungan dicoba lagi pada giliran berikutnya.
     console.error('segarkan', e.message);

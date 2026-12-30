@@ -1,5 +1,5 @@
 // Pemanggilan API. Galat dilempar sebagai GalatApi dengan pesan untuk pengguna.
-import { terapkan } from './keadaan.js';
+import { terapkan, baca, setSejak } from './keadaan.js';
 
 export class GalatApi extends Error {
   constructor(pesan, kode) {
@@ -49,13 +49,27 @@ const berurutan = (tugas) => {
   return hasil;
 };
 
+/** Jalur yang mengembalikan bentuk penuh selalu membawa batas jendela yang sedang dipakai. */
+export const denganSejak = (jalur) => {
+  const { sejak } = baca();
+  return sejak ? `${jalur}${jalur.includes('?') ? '&' : '?'}sejak=${sejak}` : jalur;
+};
+export const ambilSemua = () => minta('GET', denganSejak('/api/semua'));
+
+export const muatUlang = () => berurutan(async () => terapkan(await ambilSemua()));
+/** Mundurkan jendela data sampai tanggal itu. */
+export const mundurkan = (tgl) => {
+  setSejak(tgl);
+  return muatUlang();
+};
+
 /**
  * Ambil keadaan terbaru lewat antrean yang sama, supaya tidak mendahului perubahan yang sedang dikirim.
  * "boleh" ditanya lagi setelah jawaban datang; bila tidak boleh atau datanya sama, tidak dipakai.
  */
 export const segarkan = (lama, boleh) =>
   berurutan(async () => {
-    const hasil = await minta('GET', '/api/semua');
+    const hasil = await ambilSemua();
     if (!boleh() || JSON.stringify(hasil) === JSON.stringify(lama())) return false;
     terapkan(hasil);
     return true;
@@ -64,7 +78,7 @@ export const segarkan = (lama, boleh) =>
 /** Kirim perubahan lalu pakai keadaan terbaru dari server. */
 export const kirim = (metode, jalur, isi) =>
   berurutan(async () => {
-    const hasil = await minta(metode, jalur, isi);
+    const hasil = await minta(metode, denganSejak(jalur), isi);
     terapkan(hasil);
     return hasil;
   });
@@ -73,7 +87,7 @@ export const kirim = (metode, jalur, isi) =>
 export function unggahKeServer(param, berkas, saatMaju) {
   return new Promise((selesai, gagal) => {
     const x = new XMLHttpRequest();
-    x.open('POST', `/api/berkas?${new URLSearchParams({ ...param, nama: berkas.name })}`);
+    x.open('POST', denganSejak(`/api/berkas?${new URLSearchParams({ ...param, nama: berkas.name })}`));
     x.setRequestHeader('X-Konten', '1');
     x.setRequestHeader('Content-Type', berkas.type || 'application/octet-stream');
     x.upload.onprogress = (e) => { if (e.lengthComputable) saatMaju(Math.round((e.loaded / e.total) * 100)); };
@@ -89,4 +103,13 @@ export function unggahKeServer(param, berkas, saatMaju) {
     x.onabort = x.onerror;
     x.send(berkas);
   });
+}
+
+/** Simpan gambar kecil buatan peramban untuk satu berkas. */
+export async function kirimMini(id, blob) {
+  const jawab = await fetch(`/api/berkas/${encodeURIComponent(id)}/mini`, {
+    method: 'POST', credentials: 'same-origin', body: blob,
+    headers: { 'X-Konten': '1', 'Content-Type': blob.type },
+  });
+  if (!jawab.ok) throw galatDari(jawab.status, await jawab.json().catch(() => null));
 }

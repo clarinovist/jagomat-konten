@@ -81,9 +81,9 @@ const evaluasi = {
       isi: SEMUA_PF.map((k) => pilih(`ukuran.${k}`, PF[k], Object.entries(UKURAN[k]).map(([v, u]) => [v, u.nama]), String)),
     },
     {
-      h: 'Kapan disebut winning', isi: [
+      h: 'Kapan disebut winning', t: 'Labelnya terpasang otomatis di kalender, Pustaka, Evaluasi, dan halaman kontennya', isi: [
         pilih('kali', 'Dibanding rata-rata konten lain', [1.2, 1.5, 2].map((n) => [n, kali(n)]), kali),
-        angka('min_tayangan', 'Tayangan paling sedikit untuk dinilai', { t: 'Di bawah ini belum masuk peringkat' }),
+        angka('min_tayangan', 'Tayangan paling sedikit untuk dinilai', { t: 'Di bawah ini labelnya Belum dinilai' }),
         pilih('min_konten', 'Jumlah konten sebelum disebut pola', sama([3, 5, 8]), String),
       ],
     },
@@ -105,6 +105,12 @@ const bank = {
         pilih('stok', 'Stok ide paling sedikit', sama([4, 8, 12]), String, 'Kalau kurang, muncul peringatan di Bank'),
         pilih('basi_hari', 'Tandai ide yang belum dipakai selama', hari([30, 60, 90]), nHari),
         saklar('ide_wajib_catatan', 'Ide wajib punya catatan'),
+      ],
+    },
+    {
+      h: 'Pustaka', isi: [
+        pilih('jeda_ulang', 'Jarak sebelum konten dipakai ulang', hari([30, 60, 90]), nHari,
+          'Kalau lebih cepat dari ini muncul peringatan, tetapi tetap bisa disimpan'),
       ],
     },
     { h: 'Referensi', isi: [saklar('ref_wajib_link', 'Referensi wajib punya link'), teks('pengingat', 'Pengingat saat menambah referensi')] },

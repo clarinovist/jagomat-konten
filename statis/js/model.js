@@ -19,6 +19,9 @@ export const punyaBerkasSendiri = (c, k) => Boolean(c.tayang[k]?.berkas?.length)
 export const berkasPlatform = (c, k) => (punyaBerkasSendiri(c, k) ? c.tayang[k].berkas : c.berkas ?? []);
 export const teksPlatform = (c, k, bidang) => c.tayang[k]?.[bidang] || c[bidang] || '';
 
+/** Benar untuk "Sudah tayang" dan "N dari M tayang". */
+export const pernahTayang = (status) => status.endsWith('tayang');
+
 export function storyVirtual(d, tgl) {
   const aturan = d.aturan.story;
   const tema = aturan.tema[hariKe(tgl)];

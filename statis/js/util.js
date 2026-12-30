@@ -36,10 +36,15 @@ export const deretMinggu = (awal, jumlah) =>
   Array.from({ length: jumlah }, (_, m) => Array.from({ length: 7 }, (__, h) => geserHari(awal, m * 7 + h)));
 
 export const pendek = (s) => format(s, { day: 'numeric', month: 'short' });
+/** Tanggal pendek; tahunnya ditulis bila bukan tahun ini. */
+export const pendekTahun = (s, kini) => (s.slice(0, 4) === kini.slice(0, 4) ? pendek(s) : `${pendek(s)} ${s.slice(0, 4)}`);
 export const namaPendek = (s) => format(s, { weekday: 'short', day: 'numeric' });
 export const tanggalPenuh = (s) => format(s, { day: 'numeric', month: 'long', year: 'numeric' });
 export const panjang = (s) =>
   `${format(s, { weekday: 'long' })}, ${format(s, { day: 'numeric', month: 'long', year: 'numeric' })}`;
+/** "2027-01" menjadi "Januari 2027" atau, bila pendek, "Jan". */
+export const namaBulan = (ym, ringkas = false) =>
+  format(`${ym}-01`, ringkas ? { month: 'short' } : { month: 'long', year: 'numeric' });
 export const rentang = (a, b) => {
   const tahun = { day: 'numeric', month: 'long', year: 'numeric' };
   const awal = a.slice(0, 4) === b.slice(0, 4) ? format(a, { day: 'numeric', month: 'long' }) : format(a, tahun);
@@ -53,7 +58,8 @@ export const tanggalDari = (t) => {
 };
 
 export const angka = (n) => Number(n).toLocaleString('id-ID');
-export const persen = (n) => `${n.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`;
+export const desimal = (n) => n.toLocaleString('id-ID', { maximumFractionDigits: 1 });
+export const persen = (n) => `${desimal(n)}%`;
 export const rupiah = (n) => `Rp${angka(n)}`;
 /** "300.000" -> 300000; selain bilangan bulat positif -> null. */
 export const bacaRupiah = (s) => {

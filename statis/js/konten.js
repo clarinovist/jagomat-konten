@@ -1,14 +1,17 @@
 // Halaman detail satu konten.
 import { PF, TAYANG, STATUS, JENIS_BERKAS, esc, panjang, pendek, geserHari, bolehLink } from './util.js';
-import { data, ui, nilaiDraf } from './keadaan.js';
+import { data, baca, ui, nilaiDraf } from './keadaan.js';
 import {
   cariKonten, platformKonten, bolehPlatform, statusKonten, berkasPlatform, punyaBerkasSendiri, teksPlatform,
+  pernahTayang,
 } from './model.js';
-import { skor, tulisNilai, ukuranAktif } from './ukuran.js';
+import { tulisNilai, ukuranAktif } from './ukuran.js';
 import { kartuCek } from './cek.js';
 import {
-  areaTeks, kolom, kosong, lg, pilBentuk, pilStatus, pilihan, tautanKembali, tombol,
+  areaTeks, capL, kolom, kosong, lg, pilBentuk, pilKonten, pilihan, tautanKembali, tombol,
 } from './komponen.js';
+import { kartuHasil, jejak } from './konten-hasil.js';
+import { sedangMundur } from './jendela.js';
 import { galeri, tombolUnduh, areaUnggah } from './berkas.js';
 import { formInsight } from './insight.js';
 import { tampilJadwal } from './jadwal.js';
@@ -48,19 +51,27 @@ function kepalaKonten(c) {
   const judul = sedangUbah(c, 'judul')
     ? `${kolom({ label: 'Judul', draf: drafTeks(c.id, 'ig', 'judul'), nilai: c.judul, id: 'teks-ubah' })}${tombolSimpan(c, 'ig', 'judul')}`
     : `<h1>${esc(c.judul)}</h1>`;
-  const waktu = c.tgl ? `${panjang(c.tgl)} pukul ${esc(c.jam)}` : 'Belum dijadwalkan';
+  const kapan = c.tgl ? `${panjang(c.tgl)} pukul ${esc(c.jam)}` : 'Belum dijadwalkan';
+  const waktu = c.kelompok ? `${kapan}, ${esc(c.kelompok)}` : kapan;
   const ubahJudul = sedangUbah(c, 'judul') ? '' : tombol({
     aksi: 'ubah', isi: 'Ubah judul', kelas: 'tombol salin', data: { v: `konten:${c.id}:judul` },
   });
-  return `<div class="kepala mt12"><div>${judul}<p>${waktu}</p></div><div class="pilih tengah">${pilBentuk(c.bentuk)}
-    ${pilStatus(statusKonten(c))}${ubahJudul}${tombol({ aksi: 'ubah-jadwal', isi: 'Ubah jadwal', kelas: 'tombol salin', data: { v: c.id } })}</div></div>`;
+  const jadwal = tombol({ aksi: 'ubah-jadwal', isi: 'Ubah jadwal', kelas: 'tombol salin', data: { v: c.id } });
+  return `<div class="kepala mt12"><div>${judul}<p>${waktu}</p>${jejak(c)}</div><div class="pilih tengah">${pilBentuk(c.bentuk)}
+    ${pilKonten(c)}${ubahJudul}${jadwal}${tombolUlangArsip(c)}</div></div>`;
 }
+
+/** Yang sudah tayang bisa dipakai ulang; yang belum bisa diarsipkan. */
+const tombolUlangArsip = (c) => (pernahTayang(statusKonten(c))
+  ? tombol({ aksi: 'pakai-ulang', isi: 'Pakai ulang', kelas: 'tombol salin', data: { v: c.id } })
+  : tombol({ aksi: 'arsip', isi: 'Arsipkan', kelas: 'tombol salin', data: { v: c.id } }));
 
 function tabPlatform(c, k) {
   const daftar = [...new Set([...platformKonten(c), ...bolehPlatform(c.bentuk)])]
     .sort((a, b) => Object.keys(PF).indexOf(a) - Object.keys(PF).indexOf(b));
+  const menang = (x) => (c.tayang[x].hasil?.label === 'Winning' ? capL('Winning') : '');
   const tab = daftar.map((x) => (c.tayang[x]
-    ? tombol({ aksi: 'tab-pf', isi: lg(x) + PF[x], kelas: '', data: { v: x }, tekan: x === k })
+    ? tombol({ aksi: 'tab-pf', isi: lg(x) + PF[x] + menang(x), kelas: '', data: { v: x }, tekan: x === k })
     : tombol({ aksi: 'tambah-pf', isi: `${lg(x)}Tambah ke ${PF[x]}`, kelas: 'tambah', data: { v: x, id: c.id } })));
   return `<div class="tabs" role="group" aria-label="Platform">${tab.join('')}</div>`;
 }
@@ -107,11 +118,10 @@ function ketInsight(c) {
 }
 
 function kartuInsight(c, k) {
-  const insight = c.tayang[k].insight;
   const aturan = data().aturan.evaluasi;
-  const n = skor(aturan, k, insight);
+  const n = c.tayang[k].hasil?.nilai ?? null;
   return formInsight({
-    jenis: 'konten', ref: c.id, pf: k, nilai: insight, judul: `Insight ${PF[k]}`, ket: ketInsight(c),
+    jenis: 'konten', ref: c.id, pf: k, nilai: c.tayang[k].insight, judul: `Insight ${PF[k]}`, ket: ketInsight(c),
     tambahan: n === null ? '' : `<p class="mb14"><b>${tulisNilai(aturan, k, n)}</b> ${ukuranAktif(aturan, k).nama.toLowerCase()}</p>`,
   });
 }
@@ -121,15 +131,28 @@ export function platformDipilih(c) {
   return daftar.includes(ui().pf) ? ui().pf : daftar[0];
 }
 
+const kembali = () => (baca().pustaka.asal
+  ? tautanKembali('bank', 'Kembali ke Pustaka') : tautanKembali('jadwal', 'Kembali ke jadwal'));
+
+/** Konten yang tidak ada di jendela data: sedang dicari, diarsipkan, atau memang tidak ada. */
+function takAda(id) {
+  const luar = baca().luar[id];
+  if (luar?.status === 'memuat' || (luar?.status === 'ada' && sedangMundur())) {
+    return '<p class="kecil" role="status">Memuat konten...</p>';
+  }
+  if (luar?.status !== 'arsip') return tampilJadwal();
+  const balik = tombol({ aksi: 'kembalikan', isi: 'Kembalikan', kelas: 'tombol utama', data: { v: id } });
+  return `${kembali()}<div class="mt12">${kosong('Konten ini diarsipkan', `<p class="mb12">Kembalikan untuk membukanya lagi.</p>${balik}`)}</div>`;
+}
+
 export function tampilKonten(id) {
   const c = cariKonten(data(), id);
-  if (!c) return tampilJadwal();
+  if (!c) return takAda(id);
   const k = platformDipilih(c);
   const kanan = k
-    ? `${kartuStatus(c, k)}${c.tayang[k].status === TAYANG ? '' : kartuCek(c, k)}<section class="kartu">${blokTeks(c, k, 'caption')}${blokTeks(c, k, 'pin')}${blokTeks(c, k, 'tags')}</section>${kartuInsight(c, k)}`
+    ? `${kartuHasil(c, k)}${kartuStatus(c, k)}${c.tayang[k].status === TAYANG ? '' : kartuCek(c, k)}<section class="kartu">${blokTeks(c, k, 'caption')}${blokTeks(c, k, 'pin')}${blokTeks(c, k, 'tags')}</section>${kartuInsight(c, k)}`
     : '';
-  const arsip = tombol({ aksi: 'arsip', isi: 'Arsipkan konten', kelas: 'tombol bahaya', data: { v: c.id } });
-  return `${tautanKembali('jadwal', 'Kembali ke jadwal')}${kepalaKonten(c)}${tabPlatform(c, k)}<div class="detail">
-    <div class="stack-kiri">${k ? kartuBerkas(c, k) : ''}<section class="kartu">${blokTeks(c, k ?? 'ig', 'catatan')}</section>${arsip}</div>
+  return `${kembali()}${kepalaKonten(c)}${tabPlatform(c, k)}<div class="detail">
+    <div class="stack-kiri">${k ? kartuBerkas(c, k) : ''}<section class="kartu">${blokTeks(c, k ?? 'ig', 'catatan')}</section></div>
     <div class="stack-kiri">${kanan}</div></div>`;
 }

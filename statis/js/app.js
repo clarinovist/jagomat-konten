@@ -1,6 +1,6 @@
 // Titik masuk: muat data, rute hash, gambar halaman, dan sebarkan peristiwa.
-import { data, gambar, aturPenggambar, terapkan, ubahUI, setAkun, ui, simpanDraf } from './keadaan.js';
-import { minta, aturSaatSesiHabis } from './api.js';
+import { data, baca, gambar, aturPenggambar, terapkan, ubahUI, setAkun, setPustaka, ui, simpanDraf } from './keadaan.js';
+import { ambilSemua, aturSaatSesiHabis } from './api.js';
 import { $, hapusGalat, galat, tandaElemen } from './aksi.js';
 import { aksi as aksiDialog, tutupDialog } from './dialog.js';
 import { kosong, tombol } from './komponen.js';
@@ -22,6 +22,9 @@ import * as rentang from './rentang.js';
 import { tampilAturan } from './aturan.js';
 import { SKEMA } from './aturan-skema.js';
 import { pasangPenyegar } from './segar.js';
+import { periksaJendela, sedangMundur } from './jendela.js';
+import * as pustakaAksi from './pustaka-aksi.js';
+import * as evaluasiKelompok from './evaluasi-kelompok.js';
 import * as akun from './akun.js';
 import { tampilKonten } from './konten.js';
 import { tampilIklan } from './iklan.js';
@@ -51,11 +54,12 @@ const navigasi = {
 
 const gabung = (kunci) => Object.assign({}, ...[
   masuk, home, rentang, jadwal, dialogJadwal, kontenAksi, story, berkas, insight, evaluasi, bankAksi, iklanAksi,
-  aturanAksi, pengaturanAksi, akun,
+  aturanAksi, pengaturanAksi, akun, pustakaAksi, evaluasiKelompok,
 ].map((m) => m[kunci] ?? {}));
 const AKSI = { ...gabung('aksi'), ...aksiDialog, ...navigasi };
 const FORMULIR = gabung('formulir');
 const GANTI = gabung('ganti');
+const KETIK = gabung('ketik');
 
 function rute() {
   const h = location.hash.slice(1);
@@ -86,7 +90,9 @@ function isiLayar() {
   }
   const [halaman, id] = rute();
   try {
-    return HALAMAN[halaman](id);
+    periksaJendela([halaman, id]);
+    const tunggu = sedangMundur() ? '<p class="kecil" role="status">Mengambil data yang lebih lama...</p>' : '';
+    return tunggu + HALAMAN[halaman](id);
   } catch (e) {
     console.error('gambar', halaman, e);
     return kosong('Halaman gagal ditampilkan', 'Muat ulang halaman ini.');
@@ -113,7 +119,7 @@ function gambarLayar() {
 async function muat() {
   galatMuat = '';
   try {
-    terapkan(await minta('GET', '/api/semua'));
+    terapkan(await ambilSemua());
     perluMasuk = false;
   } catch (e) {
     if (e.kode !== 401) {
@@ -163,6 +169,7 @@ function pasangPeristiwa() {
   });
   document.addEventListener('input', (e) => {
     if (e.target.dataset.draf) simpanDraf(e.target.dataset.draf, e.target.value);
+    if (e.target.dataset.ketik) KETIK[e.target.dataset.ketik]?.(e.target);
   });
 }
 
@@ -187,12 +194,22 @@ masuk.aturPindah({ masuk: sesudahMasuk, keluar: sesudahKeluar });
 pasangPeristiwa();
 pasangDialog();
 pasangPenyegar();
+/** Balik ke Pustaka: posisi gulirnya dikembalikan; pindah ke halaman lain: dilupakan. */
+function gulirSetelahPindah() {
+  const [halaman] = rute();
+  const { gulir } = baca().pustaka;
+  const kembali = halaman === 'bank' && ui().tabBank === 'pustaka';
+  if (halaman !== 'konten') setPustaka({ asal: false, gulir: null });
+  gambar();
+  scrollTo(0, kembali ? gulir ?? 0 : 0);
+}
+
+history.scrollRestoration = 'manual';
 addEventListener('hashchange', () => {
   ubahUI({ ubah: null, danaLain: false });
   hapusGalat();
   tutupDialog();
-  gambar();
-  scrollTo(0, 0);
+  gulirSetelahPindah();
 });
 matchMedia('(max-width:820px)').addEventListener('change', () => gambar());
 muat();

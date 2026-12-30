@@ -1,7 +1,10 @@
-// Halaman Bank konten: ide dan referensi.
+// Halaman Bank konten: ide, referensi, dan Pustaka.
 import { PF, esc, bolehLink, selisih } from './util.js';
 import { data, ui } from './keadaan.js';
-import { kepala, kolom, kosong, pil, pilBentuk, pilPf, pilihan, tombol, tombolAturan } from './komponen.js';
+import { kakiDaftar, kepala, kolom, kosong, pil, pilBentuk, pilPf, pilihan, tombol, tombolAturan } from './komponen.js';
+import { tampilPustaka } from './pustaka.js';
+
+export const PER_BANK = 12;
 
 export const drafBank = (jenis, nama) => `bank:${jenis}:${nama}`;
 /** Kelompok yang sedang dipilih; kosong bila tidak ada atau sudah dihapus dari aturan. */
@@ -53,20 +56,33 @@ function peringatanStok() {
     ? `<p class="peringatan mb14">Tinggal ${sisa} ide. Stok paling sedikit ${stok}, jadi sudah waktunya menambah.</p>` : '';
 }
 
+const TAB = [['ide', 'Ide'], ['ref', 'Referensi'], ['pustaka', 'Pustaka']];
+
 function alat(jenis) {
-  const tab = pilihan({ aksi: 'tab-bank', v: 'ide', isi: 'Ide konten', on: jenis === 'ide' })
-    + pilihan({ aksi: 'tab-bank', v: 'ref', isi: 'Referensi', on: jenis === 'ref' });
+  const tab = TAB.map(([v, isi]) => pilihan({ aksi: 'tab-bank', v, isi, on: jenis === v })).join('');
   const kel = kelompokDipilih();
   const saring = jenis === 'ide' ? `<div class="pilih" role="group" aria-label="Kelompok">${data().aturan.bank.kelompok
     .map((x) => pilihan({ aksi: 'kelompok', v: x, isi: esc(x), on: kel === x })).join('')}</div>` : '';
   return `<div class="alat"><div class="pilih">${tab}</div>${saring}</div>`;
 }
 
+function daftar(jenis) {
+  const kel = kelompokDipilih();
+  const semua = data().bank.filter((b) => b.jenis === jenis && (!kel || b.kelompok === kel));
+  const nama = jenis === 'ide' ? 'ide' : 'referensi';
+  if (!semua.length) return kosong('Masih kosong', `Belum ada ${nama}.`);
+  const tampil = semua.slice(0, ui().nBank);
+  return `<div class="ide">${tampil.map(kartu).join('')}</div>${kakiDaftar({
+    tampil: tampil.length, total: semua.length, per: PER_BANK, nama, aksi: 'bank-lagi',
+  })}`;
+}
+
 export function tampilBank() {
   const jenis = ui().tabBank;
-  const kel = kelompokDipilih();
-  const isi = data().bank.filter((b) => b.jenis === jenis && (!kel || b.kelompok === kel)).map(kartu).join('');
-  return `${kepala('Bank konten', 'Tempat menaruh ide dan contoh konten sebelum masuk jadwal', tombolAturan('bank'))}
-    ${peringatanStok()}${alat(jenis)}${formTambah(jenis)}
-    ${isi ? `<div class="ide">${isi}</div>` : kosong('Masih kosong', jenis === 'ide' ? 'Belum ada ide.' : 'Belum ada referensi.')}`;
+  const atas = (sub) => kepala('Bank konten', sub, tombolAturan('bank'));
+  if (jenis === 'pustaka') {
+    return `${atas('Semua konten kita, dari draf sampai yang sudah tayang')}${alat(jenis)}${tampilPustaka()}`;
+  }
+  return `${atas('Tempat menaruh ide dan contoh konten sebelum masuk jadwal')}
+    ${peringatanStok()}${alat(jenis)}${formTambah(jenis)}${daftar(jenis)}`;
 }
