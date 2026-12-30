@@ -4,6 +4,7 @@ name: Tes dan image
 on:
   push:
     branches: [main]
+    paths-ignore: ["docs/**", "benih/**", "**.md"]
   workflow_dispatch:
 
 concurrency:

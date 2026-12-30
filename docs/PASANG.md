@@ -13,7 +13,7 @@ Memasang perlu izin Pemilik. Push ke `main` hanya menguji dan membangun image.
 ## Alamat dan HTTPS
 
 DNS: `konten` A `103.150.101.11`, **DNS only**. Lewat proxy Cloudflare, unggahan di atas 100 MB ditolak.
-Sertifikat: `certbot certonly --webroot -w /var/www/html -d konten.jagomat.id`. Vhost: [nginx.conf](nginx.conf).
+Sertifikat: `certbot certonly --webroot -w /var/www/acme -d konten.jagomat.id`. Vhost: [nginx.conf](nginx.conf).
 
 ## Akun
 
@@ -22,5 +22,12 @@ Sandi diketik di prompt. Lupa sandi: ganti `akun NAMA --peran pemilik` dengan `s
 
 ## Cadangan
 
-Harus memuat `konten.db` dan `berkas/`. Basis data disalin dengan `sqlite3 ... ".backup"`, bukan `cp`.
+Harus memuat `konten.db` dan `berkas/`. Selagi aplikasi berjalan, basis data jangan disalin dengan `cp`. Host tidak punya
+`sqlite3`, jadi buat salinannya dari dalam kontainer:
+
+```
+docker exec jagomat-konten python3 -c "import sqlite3; sqlite3.connect('/data/konten.db').execute(\"VACUUM INTO '/data/cadangan.db'\")"
+```
+
+Pindahkan `data/cadangan.db` dan `data/berkas/` ke luar server, lalu hapus `data/cadangan.db`.
 Cadangan terjadwal belum ada.
