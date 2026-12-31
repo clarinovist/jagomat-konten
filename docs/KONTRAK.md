@@ -163,7 +163,7 @@ tanpa mengikuti pengalihan, dengan batas waktu dan ukuran jawaban.
   terbit WIB, dengan catatan "Diambil otomatis dari YouTube.". Selama catatan itu tidak diubah, konten tersebut diarsipkan
   begitu video yang sama ditautkan di konten lain yang sudah tayang. Yang diarsipkan tidak dibuat ulang.
 - **Instagram:** reach, view, like, komen, simpan, bagi, followers ig, story view dan balas untuk hari ini. Metrik yang ditolak
-  dilewati satu per satu. Token diperpanjang bila lebih dari 7 hari; hasilnya di `data/token-instagram.json` (0600) bersama SHA-256
+  dilewati satu per satu. Token berawalan `EAA` (login terpadu) memakai `graph.facebook.com` dan tidak diperpanjang. Token lain diperpanjang bila lebih dari 7 hari; hasilnya di `data/token-instagram.json` (0600) bersama SHA-256
   token env asalnya, dan diabaikan bila token env diganti.
 - **Meta:** hanya GET; hasil akun iklan 30 hari terakhir. Tanpa tayangan atau biaya = `iklan:null`.
 - **R2:** `berkas/<kunci>` (disk tetap utama dan tidak pernah dihapus karena R2; berkas yang hilang di disk diambil dari R2),

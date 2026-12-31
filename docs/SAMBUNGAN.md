@@ -63,15 +63,16 @@ diisi manual. Jumlah subscriber dibulatkan oleh YouTube (3 angka penting).
 Variabel: `KONTEN_IG_TOKEN`.
 
 1. Akun Instagram harus akun profesional (Bisnis atau Kreator) dan publik.
-2. [developers.facebook.com](https://developers.facebook.com/apps/) > **Create app** bertipe Business > tambahkan produk
-   **Instagram** > **API setup with Instagram login**.
-3. Daftarkan akun Instagram sebagai penguji (Instagram Tester), terima undangannya, lalu **Generate token**.
-4. Izin yang diperlukan hanya `instagram_business_basic` dan `instagram_business_manage_insights`. Jangan tambah izin
-   mengirim pesan atau memublikasikan.
+2. [developers.facebook.com](https://developers.facebook.com/apps/) > **Create app** > kasus penggunaan **Manage messaging &
+   content on Instagram** > **Customize** > **API setup with Unified login**. Login Instagram sudah ditutup untuk aplikasi baru.
+3. Di bagian konfigurasi, tambahkan izin `instagram_manage_insights`. `instagram_basic` sudah termasuk. Kedaluwarsa: tidak pernah.
+4. Daftarkan akun Instagram sebagai penguji (Instagram Tester), terima undangannya, lalu buat token di bagian token akses.
 
-Token berlaku 60 hari. Server memperpanjangnya sendiri bila sudah lebih dari 7 hari dan menyimpan yang baru di
-`data/token-instagram.json` (0600, tidak disalin ke R2). Bila gagal diperpanjang, halaman Sambungan menampilkan tanggal
-habisnya: buat token baru, jalankan `isi-kunci.sh` lagi. Token baru di `rahasia.env` otomatis menggantikan simpanan.
+Token login terpadu berawalan `EAA`, dipakai di `graph.facebook.com`, dan tidak diperpanjang server. Bila berhenti berlaku,
+statusnya "Kunci ditolak": buat token baru, lalu jalankan `isi-kunci.sh` lagi.
+
+Token dari aplikasi lama (login Instagram) tetap didukung: berlaku 60 hari dan diperpanjang sendiri sesudah 7 hari. Yang baru
+disimpan di `data/token-instagram.json` (0600, tidak disalin ke R2). Bila gagal, halaman Sambungan menampilkan tanggal habisnya.
 
 ## Meta Ads (hanya membaca)
 

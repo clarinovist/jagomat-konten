@@ -57,6 +57,18 @@ def pasang_instagram(tiruan, pengikut=321) -> None:
     tiruan.pasang(IG, "/v27.0/17800000000001/stories", {"data": []})
 
 
+def pasang_instagram_terpadu(tiruan) -> None:
+    """Jawaban yang sama di host Facebook; akunnya dicari lewat akun yang ditugaskan."""
+    pasang_instagram(tiruan)
+    for (host, jalur), jawaban in tuple(tiruan.rute.items()):
+        if host == IG and jalur != "/v27.0/me":
+            tiruan.pasang(META, jalur, jawaban)
+    tiruan.pasang(META, "/v27.0/me/assigned_instagram_accounts", {"data": [
+        {"id": "17800000000001", "username": "akunuji"}]})
+    tiruan.pasang(META, "/v27.0/17800000000001",
+                  {"id": "17800000000001", "username": "akunuji", "followers_count": 321})
+
+
 def cap_graph() -> str:
     """Bentuk timestamp Graph API, untuk saat ini."""
     return waktu.sekarang().strftime("%Y-%m-%dT%H:%M:%S%z")

@@ -5,7 +5,7 @@ import time
 import unittest
 
 from tiruan import ENV, KasusSambungan
-from tiruan_layanan import (IG, KODE_IG, META, VIDEO, YT, cap_graph, metrik, pasang_instagram,
+from tiruan_layanan import (IG, KODE_IG, META, VIDEO, YT, cap_graph, metrik, pasang_instagram, pasang_instagram_terpadu,
                             pasang_meta, pasang_youtube)
 from konten import db, sambung_instagram, sambung_youtube, token_ig, waktu
 
@@ -208,6 +208,31 @@ class TesInstagram(KasusTarik):
         self.assertEqual(ENV["KONTEN_IG_TOKEN"], self.tiruan.panggilan[0].query["access_token"])
         (self.konfig.data / token_ig.NAMA).write_text("rusak")
         self.assertEqual("", self.ambil(self.bos, "instagram")["galat"])
+
+
+class TesInstagramTerpadu(KasusTarik):
+    """Token login terpadu (aplikasi Meta baru): host Facebook, tanpa perpanjangan."""
+
+    env = {**ENV, "KONTEN_IG_TOKEN": "EAAtokenTerpadu-UJI-palsu-0000"}
+
+    def setUp(self):
+        super().setUp()
+        pasang_instagram_terpadu(self.tiruan)
+
+    def test_insight_dan_pengikut(self):
+        nomor = self.tayang("ig", f"https://www.instagram.com/reel/{KODE_IG}/")
+        hasil = self.ambil(self.bos, "instagram")
+        self.assertEqual(("tersambung", "@akunuji", "", ""),
+                         (hasil["status"], hasil["identitas"], hasil["galat"], hasil["peringatan"]))
+        self.assertEqual({"reach": 500, "view": 800, "like": 30, "komen": 2, "simpan": 7, "bagi": 4},
+                         self.angka(nomor, "ig"))
+        self.assertEqual([321], self.pengikut("ig"))
+        self.assertEqual({META}, {p.host for p in self.tiruan.panggilan})
+        self.assertFalse((self.konfig.data / token_ig.NAMA).exists())
+
+    def test_belum_ada_akun_yang_dipilih(self):
+        self.tiruan.pasang(META, "/v27.0/me/assigned_instagram_accounts", {"data": []})
+        self.assertIn("tidak ditemukan", self.ambil(self.bos, "instagram")["galat"])
 
 
 class TesMeta(KasusTarik):

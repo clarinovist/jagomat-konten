@@ -1,4 +1,5 @@
-"""Instagram API with Instagram Login (baca saja): followers, insight media, dan story hari ini."""
+"""Instagram API (baca saja): followers, insight media, dan story hari ini.
+Token login terpadu (aplikasi Meta baru) memakai host Facebook; token login Instagram memakai host lama."""
 
 import re
 import time
@@ -12,6 +13,9 @@ from .graph import VERSI, ambil_json
 from .konteks_sambungan import Konteks, Tarikan, bilangan, daftar_objek, nama_publik
 
 HOST = "graph.instagram.com"
+HOST_TERPADU = "graph.facebook.com"
+AWALAN_TERPADU = "EAA"  # semua token yang diterbitkan Facebook
+KOLOM_PROFIL = "username,followers_count"
 HARI_DETIK = 24 * 60 * 60
 PERPANJANG_SETELAH = 7 * HARI_DETIK
 UMUR_TOKEN = 60 * HARI_DETIK
@@ -54,8 +58,12 @@ def _tanggal_wib(nilai) -> str | None:
     return saat.astimezone(waktu.WIB).date().isoformat()
 
 
+def _terpadu(token: str) -> bool:
+    return token.startswith(AWALAN_TERPADU)
+
+
 def _minta(k: Konteks, token: str, jalur: str, query=()) -> dict:
-    return ambil_json(k.jaringan, HOST, f"/{VERSI}/{jalur}", token, query)
+    return ambil_json(k.jaringan, HOST_TERPADU if _terpadu(token) else HOST, f"/{VERSI}/{jalur}", token, query)
 
 
 # -- token --
@@ -180,14 +188,37 @@ def _story(k: Konteks, token: str, pengguna: str) -> None:
         layanan_insight.gabung_story(con, hari_ini, jumlah)
 
 
-def ambil(k: Konteks, kunci, lapor) -> Tarikan:
-    token, peringatan = _perpanjang(k, kunci.token)
-    profil = _minta(k, token, "me", (("fields", "user_id,username,followers_count"),))
+# -- akun --
+def _profil(k: Konteks, token: str) -> tuple[str, dict]:
+    """(ID akun Instagram, profilnya)."""
+    profil = _minta(k, token, "me", (("fields", f"user_id,{KOLOM_PROFIL}"),))
     if isinstance(profil.get("data"), list):  # bentuk yang dicontohkan dokumentasi
         profil = next(iter(daftar_objek(profil["data"])), {})
     pengguna = _nomor(profil.get("user_id") or profil.get("id"))
     if not pengguna:
         raise GalatLayanan("jawaban")
+    return pengguna, profil
+
+
+def _profil_terpadu(k: Konteks, token: str) -> tuple[str, dict]:
+    """/me adalah pengguna sistem, jadi akunnya diambil dari yang ditugaskan (yang pertama)."""
+    jawab = _minta(k, token, "me/assigned_instagram_accounts", (("fields", "id"),))
+    akun = daftar_objek(jawab.get("data"))
+    if not akun:
+        raise GalatLayanan("tidak_ketemu")
+    pengguna = _nomor(akun[0].get("id"))
+    if not pengguna:
+        raise GalatLayanan("jawaban")
+    return pengguna, _minta(k, token, pengguna, (("fields", KOLOM_PROFIL),))
+
+
+def ambil(k: Konteks, kunci, lapor) -> Tarikan:
+    if _terpadu(kunci.token):
+        token, peringatan = kunci.token, ""
+        pengguna, profil = _profil_terpadu(k, token)
+    else:
+        token, peringatan = _perpanjang(k, kunci.token)
+        pengguna, profil = _profil(k, token)
     nama = nama_publik(profil.get("username"))
     identitas = f"@{nama}" if nama else ""
     lapor(identitas)
