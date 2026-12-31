@@ -33,6 +33,10 @@ figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px
 .unggah.sibuk{cursor:default;opacity:.6}
 .hapus-kecil{min-height:44px;padding:0 12px;font-size:14px;flex:none}
 .blok .pilih{justify-content:flex-end}
+.blok:last-child{padding-bottom:0}.blok p.hampa{color:var(--redup)}
+.pilih button.tombol{border-radius:12px;border-color:var(--kontrol)}.pilih button.utama{border-color:var(--teal);background:var(--teal)}.pilih button.bahaya{border-color:var(--koral)}
+.isian{align-items:end}
+figcaption .nama{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .catatan-teks{white-space:pre-wrap;overflow-wrap:anywhere}
 h1,h2,h3,.baris b,.ev,.ide p{overflow-wrap:anywhere}
 .pengguna{margin-top:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

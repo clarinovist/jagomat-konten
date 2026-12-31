@@ -23,7 +23,7 @@ export function formInsight({ jenis, ref, pf, nilai, judul, ket = '', tambahan =
     }))
     .join('');
   return `<form class="kartu" data-form="insight" data-jenis="${jenis}" data-ref="${ref}" data-pf="${pf ?? ''}">
-    <h2>${judul}</h2>${ket ? `<small>${ket}</small>` : ''}<div class="isian">${isian}</div>${tambahan}
+    <h2>${judul}</h2>${ket ? `<small class="blokir mt8">${ket}</small>` : ''}<div class="isian">${isian}</div>${tambahan}
     <button class="tombol utama">Simpan insight</button></form>`;
 }
 

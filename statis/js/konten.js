@@ -36,13 +36,13 @@ const LABEL = { caption: 'Caption', pin: 'Komentar pin', tags: 'Hashtag', catata
 function blokTeks(c, k, bidang) {
   const teks = bidang === 'caption' || bidang === 'pin' ? teksPlatform(c, k, bidang) : c[bidang] ?? '';
   const edit = sedangUbah(c, bidang);
-  const salin = bidang === 'catatan' ? ''
+  const salin = bidang === 'catatan' || !teks ? ''
     : tombol({ aksi: 'salin-konten', isi: 'Salin', kelas: 'tombol salin', data: { id: c.id, pf: k, bidang } });
   const banyak = (bidang === 'caption' || bidang === 'pin') && platformKonten(c).length > 1 && !edit;
   const ket = banyak ? `<small>${c.tayang[k][bidang] ? `Khusus ${PF[k]}` : 'Sama untuk semua platform'}</small>` : '';
   const isi = edit
     ? areaTeks({ label: LABEL[bidang], draf: drafTeks(c.id, k, bidang), nilai: teks, id: 'teks-ubah' }) + tombolSimpan(c, k, bidang)
-    : `<p data-teks="${bidang}">${esc(teks || 'Belum diisi.')}</p>`;
+    : `<p data-teks="${bidang}"${teks ? '' : ' class="hampa"'}>${esc(teks || 'Belum diisi.')}</p>`;
   return `<div class="blok"><header><h3>${LABEL[bidang]}</h3><span class="pilih">${edit ? '' : tombolUbah(c, bidang)}${salin}</span></header>
     ${isi}${ket}</div>`;
 }
@@ -57,8 +57,8 @@ function kepalaKonten(c) {
     aksi: 'ubah', isi: 'Ubah judul', kelas: 'tombol salin', data: { v: `konten:${c.id}:judul` },
   });
   const jadwal = tombol({ aksi: 'ubah-jadwal', isi: 'Ubah jadwal', kelas: 'tombol salin', data: { v: c.id } });
-  return `<div class="kepala mt12"><div>${judul}<p>${waktu}</p>${jejak(c)}</div><div class="pilih tengah">${pilBentuk(c.bentuk)}
-    ${pilKonten(c)}${ubahJudul}${jadwal}${tombolUlangArsip(c)}</div></div>`;
+  return `<div class="kepala mt12"><div>${judul}<p>${waktu}</p><div class="pilih mt8">${pilBentuk(c.bentuk)}${pilKonten(c)}</div>${jejak(c)}</div>
+    <div class="pilih tengah">${ubahJudul}${jadwal}${tombolUlangArsip(c)}</div></div>`;
 }
 
 /** Yang sudah tayang bisa dipakai ulang; yang belum bisa diarsipkan. */
@@ -67,8 +67,8 @@ const tombolUlangArsip = (c) => (pernahTayang(statusKonten(c))
   : tombol({ aksi: 'arsip', isi: 'Arsipkan', kelas: 'tombol salin', data: { v: c.id } }));
 
 function tabPlatform(c, k) {
-  const daftar = [...new Set([...platformKonten(c), ...bolehPlatform(c.bentuk)])]
-    .sort((a, b) => Object.keys(PF).indexOf(a) - Object.keys(PF).indexOf(b));
+  const urut = (daftar) => Object.keys(PF).filter((x) => daftar.includes(x));
+  const daftar = [...new Set([...urut(platformKonten(c)), ...urut(bolehPlatform(c.bentuk))])];
   const menang = (x) => (c.tayang[x].hasil?.label === 'Winning' ? capL('Winning') : '');
   const tab = daftar.map((x) => (c.tayang[x]
     ? tombol({ aksi: 'tab-pf', isi: lg(x) + PF[x] + menang(x), kelas: '', data: { v: x }, tekan: x === k })
@@ -127,6 +127,9 @@ function ketInsight(c, k) {
 }
 
 function kartuInsight(c, k) {
+  if (c.tayang[k].status !== TAYANG && !c.tayang[k].insight) {
+    return `<section class="kartu"><h2>Insight ${PF[k]}</h2><p class="kecil mt8">Angkanya diisi setelah status di ${PF[k]} menjadi Sudah tayang.</p></section>`;
+  }
   const aturan = data().aturan.evaluasi;
   const n = c.tayang[k].hasil?.nilai ?? null;
   return formInsight({
@@ -159,9 +162,11 @@ export function tampilKonten(id) {
   if (!c) return takAda(id);
   const k = platformDipilih(c);
   const kanan = k
-    ? `${kartuHasil(c, k)}${kartuStatus(c, k)}${c.tayang[k].status === TAYANG ? '' : kartuCek(c, k)}<section class="kartu">${blokTeks(c, k, 'caption')}${blokTeks(c, k, 'pin')}${blokTeks(c, k, 'tags')}</section>${kartuInsight(c, k)}`
+    ? `${kartuHasil(c, k)}${kartuStatus(c, k)}${c.tayang[k].status === TAYANG ? '' : kartuCek(c, k)}${kartuInsight(c, k)}`
     : '';
+  const teks = k ? `<section class="kartu">${['caption', 'pin', 'tags'].map((b) => blokTeks(c, k, b)).join('')}</section>` : '';
+  const catatan = `<section class="kartu">${blokTeks(c, k ?? 'ig', 'catatan')}</section>`;
   return `${kembali()}${kepalaKonten(c)}${tabPlatform(c, k)}<div class="detail">
-    <div class="stack-kiri">${k ? kartuBerkas(c, k) : ''}<section class="kartu">${blokTeks(c, k ?? 'ig', 'catatan')}</section></div>
-    <div class="stack-kiri">${kanan}</div></div>`;
+    <div class="stack-kiri">${k ? kartuBerkas(c, k) : ''}${teks}</div>
+    <div class="stack-kiri">${kanan}${catatan}</div></div>`;
 }

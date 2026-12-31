@@ -24,7 +24,7 @@ const tombolHapus = (b) =>
 export function galeri(berkas, alt) {
   const slide = berkas
     .map((b, i) => `<figure>${media(b, `${alt}, berkas ${i + 1} dari ${berkas.length}`)}
-      <figcaption><span>${esc(b.nama)}</span>${tombolHapus(b)}</figcaption></figure>`)
+      <figcaption><span class="nama" title="${esc(b.nama)}">${esc(b.nama)}</span>${tombolHapus(b)}</figcaption></figure>`)
     .join('');
   const geser = berkas.length > 1
     ? `<div class="pilih tengah">${tombol({ aksi: 'geser', isi: 'Sebelumnya', data: { v: -1 } })}
@@ -35,7 +35,7 @@ export function galeri(berkas, alt) {
 
 export const tombolUnduh = (berkas) =>
   (berkas.length
-    ? `<div class="aksi">${tombol({ aksi: 'unduh', isi: 'Unduh semua', kelas: 'tombol utama', data: { v: berkas.map((b) => b.id).join(',') } })}</div>`
+    ? `<div class="aksi">${tombol({ aksi: 'unduh', isi: berkas.length > 1 ? 'Unduh semua' : 'Unduh', kelas: 'tombol', data: { v: berkas.map((b) => b.id).join(',') } })}</div>`
     : '');
 
 export function isiKemajuan(u) {

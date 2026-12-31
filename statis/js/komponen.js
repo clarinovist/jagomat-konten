@@ -62,7 +62,8 @@ export const videoKah = (b) => /^video|mp4|mov|quicktime/i.test(b.tipe ?? '');
 export function media(b, alt, diam = false) {
   if (!videoKah(b)) return `<img src="${esc(b.url)}" alt="${esc(alt)}" loading="lazy">`;
   const mode = diam ? 'muted' : 'controls';
-  return `<video src="${esc(b.url)}" ${mode} preload="metadata" playsinline aria-label="${esc(alt)}"></video>`;
+  const sampul = b.mini ? ` poster="${esc(b.mini)}"` : '';
+  return `<video src="${esc(b.url)}"${sampul} ${mode} preload="metadata" playsinline aria-label="${esc(alt)}"></video>`;
 }
 
 /** Gambar kecil bila sudah ada; kalau belum, pratinjau dari berkas aslinya. */
