@@ -74,7 +74,7 @@ function jumlah(k, x, waktu) {
 
 function banding(kini, lalu) {
   if (kini === null || !lalu) return '';
-  const arah = kini >= lalu ? ['atas', 'naik'] : ['bawah', 'turun'];
+  const arah = kini >= lalu ? ['beda-naik', 'naik'] : ['beda-turun', 'turun'];
   return `<small class="${arah[0]}">${arah[1]} ${persen((Math.abs(kini - lalu) / lalu) * 100)}</small>`;
 }
 

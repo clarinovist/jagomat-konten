@@ -132,5 +132,5 @@ svg.lj{overflow:visible}
 .fatur :disabled{opacity:.6;cursor:not-allowed}
 .cek{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px;font-size:15px}.cek li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px}.cek li::before{content:"\2713";font-weight:700;color:var(--baikteks)}.cek li.x::before{content:"!";color:var(--koral);text-align:center}.cek li.x{color:var(--koral);font-weight:600}.cek li.d::before{content:"\2022";color:var(--redup);text-align:center}
 .rentang{margin-bottom:18px}.rentang .isian{max-width:420px;margin:12px 0 0;grid-template-columns:repeat(2,minmax(0,1fr))}.rentang button[aria-pressed=true]{background:var(--ink)}
-dl .atas{color:var(--baikteks);font-size:13px;font-weight:600}dl .bawah{color:var(--koral);font-size:13px;font-weight:600}
+dl .beda-naik{color:var(--baikteks);font-size:13px;font-weight:600}dl .beda-turun{color:var(--koral);font-size:13px;font-weight:600}
 .peringatan{background:var(--amber);color:var(--amberteks);border-radius:12px;padding:10px 14px;font-size:15px;margin-top:14px}.hak td,.hak th{text-align:left}
