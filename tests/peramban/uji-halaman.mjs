@@ -5,7 +5,16 @@ const ROBOH = /NaN|undefined|\bnull\b|Invalid Date|\[object|Halaman gagal ditamp
 const h = await mulai();
 const semua = () => h.api('GET', '/api/semua');
 const geser = (tgl, n) => new Date(Date.parse(`${tgl}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
-const simpanAturan = () => h.klik('form.fatur .aksi button:not([type="button"])', 900);
+const simpanAturan = () => h.klik('form.fatur .bilah-simpan button:not([type="button"])', 900);
+const bukaBaris = (jalur) => h.klik(`[data-aksi="aturan-buka"][data-jalur="${jalur}"][aria-expanded="false"]`, 100);
+const isiBaris = async (jalur, nilai) => { await bukaBaris(jalur); await h.isi(`[name="${jalur.replaceAll('.', '-')}"]`, nilai); };
+const pilihBaris = async (jalur, v) => { await bukaBaris(jalur); await h.klik(`[data-aksi="aturan-pilih"][data-jalur="${jalur}"][data-v="${v}"]`); };
+const adaBilah = () => h.nilai(`!document.querySelector('.bilah-simpan').hidden`);
+const kosongkanKeping = async (jalur) => {
+  const s = `[data-aksi="aturan-hapus"][data-jalur="${jalur}"]`;
+  while (await h.ada(s)) await h.klik(s, 50);
+};
+const enter = (s) => h.nilai(`document.querySelector('${s}').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}))`);
 const buka = async (fitur) => { await h.hash(`aturan-${fitur}`); };
 
 async function semuaHalaman(d) {
@@ -54,10 +63,14 @@ async function followers() {
 async function aturanHome() {
   await buka('home');
   cek('bawaan belum diubah', /Masih memakai isi bawaan/.test(await h.teks()));
-  await h.isi('form.fatur [name="target-ig"]', '10.000');
-  await h.isi('form.fatur [name="profil-ig"]', 'https://instagram.com/contoh');
-  await h.klik('[data-aksi="aturan-pilih"][data-jalur="rentang"][data-v="7"]');
-  cek('ketikan bertahan saat tombol ditekan', (await h.nilai(`document.querySelector('[name="target-ig"]').value`)) === '10.000');
+  cek('tanpa perubahan: bilah simpan tidak tampil', !(await adaBilah()));
+  await isiBaris('target.ig', '10.000');
+  cek('mengetik memunculkan bilah simpan', (await adaBilah()) && /1 perubahan belum disimpan/.test(await h.teks('.bilah-simpan')), await h.teks('.bilah-simpan'));
+  await isiBaris('profil.ig', 'https://instagram.com/contoh');
+  await pilihBaris('rentang', 7);
+  cek('ketikan bertahan saat baris lain dibuka', /10\.000/.test(await h.teks('[data-aksi="aturan-buka"][data-jalur="target.ig"]')) && /3 perubahan/.test(await h.teks('.bilah-simpan')), await h.teks());
+  await bukaBaris('target.ig');
+  cek('isian yang dibuka lagi berisi ketikan', (await h.nilai(`document.querySelector('[name="target-ig"]').value`)) === '10.000');
   await simpanAturan();
   cek('kembali ke Home setelah simpan', (await h.nilai('location.hash')) === '#home');
   cek('target dan profil tampil', /dari target 10\.000/.test(await h.teks('.kpi.w-ig')) && await h.ada('.kpi.w-ig a[href="https://instagram.com/contoh"]'));
@@ -73,13 +86,21 @@ async function aturanJadwal() {
   await buka('jadwal');
   await h.isi('[name="bentuk-reels-jam"]', 'jam salah');
   await h.klik('[data-aksi="aturan-saklar"][data-jalur="syarat.pin"]');
-  await h.klik('[data-aksi="aturan-pilih"][data-jalur="maks_hashtag"][data-v="3"]');
+  await pilihBaris('maks_hashtag', 3);
   await h.klik('[data-aksi="aturan-banyak"][data-jalur="bentuk.reels.hari"][data-v="4"]');
   await simpanAturan();
   cek('jam salah ditolak, ketikan tetap', /19\.00/.test(await h.teks('#galat'))
     && (await h.nilai(`document.querySelector('[name="bentuk-reels-jam"]').value`)) === 'jam salah', await h.teks('#galat'));
   await h.isi('[name="bentuk-reels-jam"]', '18.30');
-  await h.isi('[name="kata_dihindari"]', 'pasti, dijamin');
+  await kosongkanKeping('kata_dihindari');
+  await h.isi('[name="kata_dihindari-baru"]', 'pasti');
+  await enter('[name="kata_dihindari-baru"]');
+  cek('Enter menambah keping tanpa menyimpan', (await h.ada('[data-aksi="aturan-hapus"][data-v="pasti"]')) && (await h.nilai('location.hash')) === '#aturan-jadwal');
+  await h.isi('[name="kata_dihindari-baru"]', '<b>uji</b>');
+  await h.klik('[data-aksi="aturan-tambah"][data-jalur="kata_dihindari"]');
+  cek('keping berisi HTML jadi teks', !(await h.ada('.keping b')) && /<b>uji<\/b>/.test(await h.teks('.keping')), await h.teks('.keping'));
+  await h.klik('[data-aksi="aturan-hapus"][data-v="<b>uji</b>"]');
+  await h.isi('[name="kata_dihindari-baru"]', 'dijamin');
   await simpanAturan();
   const a = (await semua()).aturan.jadwal;
   cek('aturan jadwal tersimpan', a.bentuk.reels.jam === '18.30' && a.syarat.pin === true && a.maks_hashtag === 3
@@ -101,14 +122,15 @@ async function aturanStory() {
 
 async function aturanLain() {
   await buka('evaluasi');
-  await h.klik('[data-aksi="aturan-pilih"][data-jalur="kali"][data-v="2"]');
-  await h.isi('[name="min_tayangan"]', '100');
+  await pilihBaris('kali', 2);
+  await isiBaris('min_tayangan', '100');
   await simpanAturan();
   await buka('bank');
-  await h.isi('[name="kelompok"]', 'Alpha, Beta');
+  await kosongkanKeping('kelompok');
+  await h.isi('[name="kelompok-baru"]', 'Alpha, Beta');
   await simpanAturan();
   await buka('iklan');
-  await h.isi('[name="batas_harian"]', '500.000');
+  await isiBaris('batas_harian', '500.000');
   await simpanAturan();
   const { aturan: a } = await semua();
   cek('aturan evaluasi/bank/iklan tersimpan', a.evaluasi.kali === 2 && a.evaluasi.min_tayangan === 100
@@ -117,14 +139,21 @@ async function aturanLain() {
 
 async function tidakMenimpa() {
   await buka('bank');
-  await h.isi('[name="pengingat"]', 'Pengingat saya');
+  await isiBaris('pengingat', 'Pengingat saya');
   await h.api('PATCH', '/api/aturan/bank', { stok: 12 });
   await simpanAturan();
   const { bank } = (await semua()).aturan;
   cek('simpan tidak menimpa isian yang diubah orang lain', bank.stok === 12 && bank.pengingat === 'Pengingat saya', JSON.stringify(bank));
   await buka('bank');
-  await simpanAturan();
-  cek('simpan tanpa perubahan tidak galat', !(await h.teks('#galat')) && (await h.nilai('location.hash')) === '#bank', await h.teks('#galat'));
+  await h.klik('[data-aksi="aturan-saklar"][data-jalur="ide_wajib_catatan"]');
+  cek('saklar ditekan: ada perubahan', await adaBilah());
+  await h.klik('[data-aksi="aturan-saklar"][data-jalur="ide_wajib_catatan"]');
+  cek('dikembalikan seperti semula: bilah simpan hilang', !(await adaBilah()));
+  await isiBaris('pengingat', 'Tidak jadi');
+  await h.klik('[data-aksi="aturan-batal"]');
+  cek('Batalkan membuang ketikan', !(await adaBilah()) && !/Tidak jadi/.test(await h.teks()) && /Pengingat saya/.test(await h.teks()), await h.teks());
+  await h.nilai(`document.querySelector('form.fatur').requestSubmit()`);
+  cek('simpan tanpa perubahan tidak galat', !(await h.teks('#galat')) && (await h.nilai('location.hash')) === '#aturan-bank', await h.teks('#galat'));
 }
 
 try {

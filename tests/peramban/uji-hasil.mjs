@@ -30,13 +30,15 @@ async function labelDiJadwal(c) {
   await h.segar();
   await h.hash('jadwal');
   await h.klik('[data-aksi="geser-jadwal"][data-v="-1"]', 900);
-  const acara = await h.teks(`.ev[data-v="${c.menang.id}"]`);
+  const acara = await h.teks(`.acara[data-v="${c.menang.id}"]`);
   cek('kalender: Winning dan "N dari M tayang" tetap ada', /Winning/.test(acara) && /1 dari 2 tayang/.test(acara), acara);
-  cek('kalender: Tidak winning', /Tidak winning/.test(await h.teks(`.ev[data-v="${c.biasa[0].id}"]`)));
+  cek('kalender: Tidak winning terbaca pembaca layar', /Tidak winning/.test(await h.nilai(`document.querySelector('.acara[data-v="${c.biasa[0].id}"]').getAttribute('aria-label')`)));
   await h.klik('[data-aksi="tampil"][data-v="daftar"]');
-  const baris = await h.teks(`.baris[data-v="${c.kosong.id}"]`);
-  cek('daftar: Belum dinilai', /Belum dinilai/.test(baris), baris);
-  cek('daftar: Winning', /1 dari 2 tayang\s*Winning/.test(await h.teks(`.baris[data-v="${c.menang.id}"]`)));
+  const tidak = await h.teks(`.baris-acara[data-v="${c.biasa[0].id}"]`);
+  cek('daftar: Tidak winning', /Tidak winning/.test(tidak), tidak);
+  const baris = await h.teks(`.baris-acara[data-v="${c.kosong.id}"]`);
+  cek('daftar: yang belum dinilai tanpa label', /Tanpa insight/.test(baris) && !/inning/.test(baris), baris);
+  cek('daftar: Winning', /1 dari 2 tayang\s*Winning/.test(await h.teks(`.baris-acara[data-v="${c.menang.id}"]`)));
   await aman('jadwal');
   await h.klik('[data-aksi="tampil"][data-v="kalender"]');
   await h.klik('[data-aksi="geser-jadwal"][data-v="0"]');
@@ -219,10 +221,12 @@ async function buatanOrangLain() {
 async function aturan() {
   await h.hash('aturan-bank');
   cek('aturan jeda pakai ulang', /Jarak sebelum konten dipakai ulang/.test(await h.teks()));
+  await h.klik('[data-aksi="aturan-buka"][data-jalur="jeda_ulang"]');
   await h.klik('[data-jalur="jeda_ulang"][data-v="30"]');
   await h.klik('[data-form="aturan"] button.utama', 900);
   cek('jeda tersimpan', (await p.semua()).aturan.bank.jeda_ulang === 30);
   await h.hash('aturan-evaluasi');
+  await h.klik('[data-aksi="aturan-buka"][data-jalur="min_tayangan"]');
   cek('keterangan label', /Labelnya terpasang otomatis/.test(await h.teks()) && /labelnya Belum dinilai/.test(await h.teks()));
 }
 

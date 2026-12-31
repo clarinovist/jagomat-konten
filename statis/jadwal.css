@@ -1,0 +1,66 @@
+/* Halaman Jadwal: bilah alat, kalender ringkas, daftar per hari, dan dialog isi satu hari. */
+.jadwal .kepala{margin-bottom:16px}.jadwal .minggu .kepala{margin-bottom:0}
+.bilah{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:center;margin-bottom:10px}
+.grup{display:flex;gap:6px}
+.grup button{min-height:44px;padding:0 13px;border-radius:12px;border:1px solid transparent;background:none;font-weight:600;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.grup button:hover{background:#F4ECDC}
+.grup button[aria-pressed=true]{background:var(--ink);color:#fff}
+.geser-waktu button{border-color:var(--garis);background:var(--kartu)}
+.panah{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.info-jadwal{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:14px;color:var(--redup)}
+.info-jadwal>div{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;min-height:44px}
+.info-jadwal button{min-height:44px;border:0;background:none;padding:0;font-size:14px;font-weight:600;color:var(--teal);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgb(15 107 100/.35)}
+.info-jadwal button.dekat{color:var(--amberteks);text-decoration-color:#E3B15A}
+.arti>span{display:inline-flex;align-items:center;gap:6px}
+
+.titik{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.titik.draf{border:2px solid #B07A1E}.titik.terjadwal{background:var(--teal)}
+.titik.sebagian{border:2px solid var(--teal);background:linear-gradient(90deg,var(--teal) 50%,transparent 50%)}
+.titik.tayang{width:11px;height:7px;border-radius:0;border:solid #2f7d4b;border-width:0 0 2.4px 2.4px;transform:rotate(-45deg) translate(1px,-1px)}
+.cincin{width:11px;height:11px;border-radius:50%;border:2px dashed #A79C84;flex:none;display:inline-block}
+.cincin.siap{border:2px solid var(--ig);background:var(--ig);box-shadow:inset 0 0 0 1.5px #fff}.cincin.dekat{border-color:#B07A1E}
+.bentuk{font-weight:600}.bentuk.reels{color:var(--ig)}.bentuk.feed{color:var(--teal)}.bentuk.soal{color:var(--yt)}
+
+.kalender{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--kartu);border:1px solid var(--garis);border-radius:20px;overflow:hidden}
+.kalender>*{border-right:1px solid var(--garis);border-bottom:1px solid var(--garis)}
+.kalender>:nth-child(7n){border-right:0}.kalender>:nth-last-child(-n+7){border-bottom:0}
+.nama-hari{padding:9px 10px;font-size:14px;font-weight:600;color:var(--redup)}
+.sel-hari{padding:5px 7px 9px;min-height:96px;display:flex;flex-direction:column;gap:5px}
+.sel-hari.lewat{background:#FCFAF5}.sel-hari.kini{background:#F1F8F6}
+.sel-hari header{display:flex;align-items:center;justify-content:space-between;min-height:32px}
+.tgl-hari{border:0;background:none;padding:0 6px;margin-left:-3px;min-height:28px;border-radius:99px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.tgl-hari:hover{background:var(--netral)}.lewat .tgl-hari{color:var(--redup)}.kini .tgl-hari{background:var(--teal);color:#fff;padding:0 10px;margin-left:0}
+.tanda-story{border:0;background:none;min-height:28px;padding:0 3px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;color:var(--redup);border-radius:99px;white-space:nowrap}
+.tanda-story:hover{text-decoration:underline}.tanda-story.siap{color:var(--ig)}
+.tanda-story.dekat{background:var(--amber);color:var(--amberteks);font-weight:600;padding:0 9px 0 7px}
+.acara{display:block;width:100%;border:1px solid var(--garis);border-radius:10px;background:var(--kartu);padding:6px 8px 7px;text-align:left;cursor:pointer;font-size:13px;line-height:1.35;color:var(--ink)}
+.acara:hover{border-color:var(--teal)}
+.acara.terjadwal{background:var(--tealmuda);border-color:transparent}.acara.terjadwal:hover{border-color:var(--teal)}
+.acara.tayang{background:none;border-color:transparent;padding:3px 4px}.acara.tayang:hover{background:var(--netral)}
+.acara .meta{display:flex;align-items:center;gap:5px;white-space:nowrap;color:var(--redup)}
+.acara .logos{margin-left:auto;gap:3px}.acara .lg{width:15px;height:15px}
+.judul-acara{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-weight:600;margin-top:2px}
+.acara.tayang .judul-acara{font-weight:400}
+.ket-acara{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:4px;color:var(--redup)}
+.lagi{border:0;background:none;min-height:28px;padding:0 8px;border-radius:8px;font-size:13px;font-weight:600;color:var(--teal);cursor:pointer;text-align:left}
+.lagi:hover{background:var(--netral)}.lewat .lagi,.kini .lagi{padding:0 4px}
+
+.daftar-hari{background:var(--kartu);border:1px solid var(--garis);border-radius:20px;padding:6px 20px}
+.daftar-hari>*{border-top:1px solid var(--garis);padding:12px 0}.daftar-hari>:first-child{border-top:0}
+.daftar-hari>section{display:grid;grid-template-columns:108px minmax(0,1fr);gap:4px 16px}
+.daftar-hari h3{font-size:16px;padding-top:11px}.daftar-hari h3 small{display:block;font-family:"Be Vietnam Pro",system-ui,sans-serif;font-weight:400;line-height:1.4;letter-spacing:0}
+.lipatan button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:0;background:none;padding:0;text-align:left;font-weight:600;color:var(--teal);cursor:pointer}
+.lipatan button::before{content:"";width:8px;height:8px;flex:none;border:solid currentColor;border-width:0 2.4px 2.4px 0;transform:rotate(-45deg)}.lipatan button[aria-expanded=true]::before{transform:rotate(45deg)}
+.baris-acara{display:grid;grid-template-columns:14px 46px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:46px;padding:7px 8px;border:0;border-radius:12px;background:none;text-align:left;font-size:15px;line-height:1.35;cursor:pointer}
+.baris-acara:hover{background:var(--bg)}.baris-acara time{color:var(--redup);font-variant-numeric:tabular-nums}
+.baris-acara b{font-weight:600;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.ujung{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:flex-end;font-size:14px}
+.isi-hari{margin:14px -8px 0}.isi-hari .baris-acara b{-webkit-line-clamp:4}
+
+@media(max-width:1470px){.acara .meta{gap:4px}.acara .lg{width:13px;height:13px}.acara .logos{gap:2px}}
+@media(max-width:1425px){.acara .logos{display:none}}
+@media(max-width:1250px){.sel-hari{padding-inline:4px}.acara{padding-inline:6px}.tgl-hari{padding:0 4px;margin-left:0}.tanda-story{gap:3px;padding:0}.tanda-story.dekat{padding:0 6px 0 5px;font-size:12px}.kini .tgl-hari{padding:0 7px;font-size:12px}}
+@media(max-width:1120px){.tampilan [data-v=kalender]{display:none}}
+@media(max-width:1080px){.arti{display:none!important}}
+@media(max-width:820px){.bilah{gap:8px}.saring-platform{order:3;width:100%}.info-jadwal>div>span{display:none}.info-jadwal>div{gap:0 18px;min-height:0}}
+@media(max-width:600px){.grup button{padding:0 11px}.saring-platform button span{display:none}.daftar-hari{padding:4px 14px}.daftar-hari>section{grid-template-columns:minmax(0,1fr)}.daftar-hari h3{padding-top:4px}.daftar-hari h3 small{display:inline;margin-left:6px}.daftar-hari .baris-acara{margin-inline:-8px;width:calc(100% + 16px)}.baris-acara{grid-template-columns:12px 42px minmax(0,1fr) auto;gap:8px}.ujung{max-width:120px}.ujung .bentuk{display:none}}

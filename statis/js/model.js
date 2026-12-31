@@ -1,5 +1,5 @@
 // Turunan dari data /api/semua. Semua fungsi di sini murni; angka kerja diambil dari data.aturan.
-import { SEMUA_PF, STATUS, TAYANG, hariKe } from './util.js';
+import { SEMUA_PF, STATUS, TAYANG, hariKe, selisih } from './util.js';
 
 export const bolehPlatform = (bentuk) => (bentuk === 'soal' ? SEMUA_PF : ['ig', 'tt']);
 export const platformKonten = (c) => SEMUA_PF.filter((k) => c.tayang?.[k]);
@@ -38,6 +38,14 @@ export function labelStory(d, s) {
   if (siap(s) || s.status === TAYANG) return s.status;
   if (!storyDipakai(d, s)) return 'Libur';
   return s.tgl < d.hari_ini ? 'Kosong' : 'Perlu aset';
+}
+
+/** Keadaan story di kalender: siap, dekat (perlu aset dan sudah waktunya diingatkan), perlu, kosong, atau libur. */
+export function keadaanStory(d, s) {
+  const label = labelStory(d, s);
+  if (label === 'Kosong' || label === 'Libur') return label.toLowerCase();
+  if (label !== 'Perlu aset') return 'siap';
+  return selisih(d.hari_ini, s.tgl) <= d.aturan.story.ingat_aset ? 'dekat' : 'perlu';
 }
 
 export const urutJadwal = (daftar) =>

@@ -10,16 +10,18 @@ export function pasang(obj, jalur, nilai) {
   return Array.isArray(obj) ? obj.map((v, i) => (String(i) === kunci ? baru : v)) : { ...obj, [kunci]: baru };
 }
 
-export const daftarIsian = (bagian) => bagian.flatMap((b) => b.isi).flatMap((x) => (x.jenis === 'deret' ? x.isi : [x]));
+/** Semua isian satu halaman; tabel dibuka menjadi isian di dalamnya. */
+export const daftarIsian = (bagian) => bagian.flatMap((b) => b.isi).flatMap((x) => x.isi ?? [x]);
 
 /** Bentuk teks di kolom isian. */
 export function keKolom(x, v) {
   if (x.jenis === 'angka') return v === null || v === undefined ? '' : angka(v);
-  if (x.jenis === 'area') return (v ?? []).join(x.pisah === 'koma' ? ', ' : '\n');
+  if (x.jenis === 'baris') return (v ?? []).join('\n');
   return v ?? '';
 }
 
-const POLA = { koma: /[,\n]/, baris: /\n/ };
+/** Potong teks menjadi butir tanpa yang kosong. */
+export const pecah = (teks, pola) => teks.split(pola).map((s) => s.trim()).filter(Boolean);
 
 function uraiAngka(x, teks) {
   const bersih = teks.replace(/^Rp/i, '').replace(/[.\s]/g, '');
@@ -37,6 +39,6 @@ function uraiTeks(x, teks) {
 /** Kembalikan {nilai} atau {galat}; hanya untuk isian yang diketik. */
 export function urai(x, teks) {
   if (x.jenis === 'angka') return uraiAngka(x, teks);
-  if (x.jenis === 'area') return { nilai: teks.split(POLA[x.pisah]).map((s) => s.trim()).filter(Boolean) };
+  if (x.jenis === 'baris') return { nilai: pecah(teks, /\n/) };
   return uraiTeks(x, teks);
 }

@@ -11,8 +11,6 @@ nav svg.logo{height:29px}
 .mb10{margin-bottom:10px}.mb12{margin-bottom:12px}.mb14{margin-bottom:14px}
 small.blokir{display:block}.rapat{margin:0;align-items:center}.pilih .hp{display:none}.lebar68{max-width:68ch}.tengah{align-items:center}
 .kembali{display:inline-flex;align-items:center;min-height:44px}
-.sb{min-height:44px}
-.sb.lalu{color:var(--redup)}
 button:disabled,input:disabled,textarea:disabled{cursor:default;opacity:.6}
 .pilih button[aria-pressed=true]:disabled{opacity:.8}
 .hr button:disabled{opacity:.35}
@@ -39,7 +37,7 @@ figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px
 .angka-api{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin:14px 0 8px}.angka-api dt{font-size:14px;color:var(--redup)}.angka-api dd{margin:0;font-weight:700;font-size:20px}
 figcaption .nama{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .catatan-teks{white-space:pre-wrap;overflow-wrap:anywhere}
-h1,h2,h3,.baris b,.ev,.ide p{overflow-wrap:anywhere}
+h1,h2,h3,.baris b,.ide p{overflow-wrap:anywhere}
 .pengguna{margin-top:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 nav a.pengguna{display:block;line-height:46px;color:var(--redup);font-size:14px;flex:none}
 nav .keluar{flex:none}
@@ -49,7 +47,6 @@ nav .keluar{flex:none}
 #dlg-masuk{width:min(460px,calc(100vw - 16px));background:var(--bg);text-align:center}
 #dlg-masuk .kartu{padding:0;border:0;background:none;display:grid;gap:14px;text-align:left}
 .atr .isian{margin:0}
-.tema textarea{min-height:46px;margin:0}
 .sandi-baru{display:block;font:600 19px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);border-radius:10px;padding:12px;overflow-wrap:anywhere;margin-top:12px}
 .tombol.bahaya{border-color:var(--koral);color:var(--koral)}
 .lebar860{max-width:860px}

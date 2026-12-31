@@ -7,6 +7,7 @@ import { kosong, tombol } from './komponen.js';
 import * as masuk from './masuk.js';
 import * as home from './home.js';
 import * as jadwal from './jadwal.js';
+import * as jadwalButir from './jadwal-butir.js';
 import * as dialogJadwal from './dialog-jadwal.js';
 import * as kontenAksi from './konten-aksi.js';
 import * as story from './story.js';
@@ -54,7 +55,7 @@ const navigasi = {
 };
 
 const gabung = (kunci) => Object.assign({}, ...[
-  masuk, home, rentang, jadwal, dialogJadwal, kontenAksi, story, berkas, insight, evaluasi, bankAksi, iklanAksi,
+  masuk, home, rentang, jadwal, jadwalButir, dialogJadwal, kontenAksi, story, berkas, insight, evaluasi, bankAksi, iklanAksi,
   aturanAksi, pengaturanAksi, akun, sambungan, pustakaAksi, evaluasiKelompok,
 ].map((m) => m[kunci] ?? {}));
 const AKSI = { ...gabung('aksi'), ...aksiDialog, ...navigasi };
@@ -165,6 +166,12 @@ function pasangPeristiwa() {
     e.preventDefault();
     FORMULIR[form.dataset.form]?.(form, e.submitter ?? form.querySelector('button:not([type="button"])'));
   });
+  // Enter di isian bertanda data-enter menjalankan aksinya, bukan mengirim formulir.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing || !e.target.dataset?.enter) return;
+    e.preventDefault();
+    AKSI[e.target.dataset.enter]?.(e.target, e);
+  });
   document.addEventListener('change', (e) => {
     const el = e.target.closest('[data-ganti]');
     if (el) GANTI[el.dataset.ganti]?.(el);
@@ -208,10 +215,10 @@ function gulirSetelahPindah() {
 
 history.scrollRestoration = 'manual';
 addEventListener('hashchange', () => {
-  ubahUI({ ubah: null, danaLain: false });
+  ubahUI({ ubah: null, danaLain: false, bukaAturan: '' });
   hapusGalat();
   tutupDialog();
   gulirSetelahPindah();
 });
-matchMedia('(max-width:820px)').addEventListener('change', () => gambar());
+for (const lebar of ['(max-width:820px)', jadwal.LAYAR_DAFTAR]) matchMedia(lebar).addEventListener('change', () => gambar());
 muat();

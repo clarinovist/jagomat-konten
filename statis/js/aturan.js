@@ -1,81 +1,103 @@
-// Halaman Aturan satu fitur (#aturan-FITUR).
-import { HARI, esc, tanggalPenuh, tanggalDari } from './util.js';
-import { data, baca, nilaiDraf } from './keadaan.js';
-import { kepala, kolom, areaTeks, pilihan, tautanKembali, tombol } from './komponen.js';
+// Halaman Aturan satu fitur (#aturan-FITUR): satu aturan satu baris, pilihannya terbuka saat ditekan.
+import { BENTUK, HARI, HARI_SINGKAT, esc, tanggalPenuh, tanggalDari } from './util.js';
+import { data, ui, baca } from './keadaan.js';
+import { bolehPlatform } from './model.js';
+import { areaTeks, kepala, lg, pilihan, tautanKembali, tombol } from './komponen.js';
 import { SKEMA } from './aturan-skema.js';
-import { ambil, keKolom } from './aturan-nilai.js';
-
-export const awalanDraf = (fitur) => `aturan:${fitur}:`;
-export const kunciDraf = (fitur, jalur) => awalanDraf(fitur) + jalur;
-/** Nilai yang sedang tampil: draf bila sudah disentuh, kalau tidak yang tersimpan. */
-export function kini(fitur, jalur) {
-  const kunci = kunciDraf(fitur, jalur);
-  const { draf } = baca();
-  return kunci in draf ? draf[kunci] : ambil(data().aturan[fitur], jalur);
-}
+import {
+  awalanDraf, kunciDraf, kunciTambah, kini, teksKolom, banyakBeda, jumlahUbah, isianJalur, tertulis,
+} from './aturan-draf.js';
 
 const keterangan = (t) => (t ? `<small>${t}</small>` : '');
-const nama = (x) => x.jalur.replaceAll('.', '-');
+const nama = (jalur) => jalur.replaceAll('.', '-');
+const kelasUbah = (fitur, x) => (banyakBeda(fitur, x) ? ' class="diubah"' : '');
+export const teksUbahan = (n) => `${n} perubahan belum disimpan`;
 
-function isianKetik(fitur, x, mati) {
-  const sama = {
-    label: x.label, name: nama(x), draf: kunciDraf(fitur, x.jalur),
-    nilai: keKolom(x, ambil(data().aturan[fitur], x.jalur)), disabled: mati,
-  };
-  if (x.jenis === 'area') return `<label>${x.label}${areaTeks({ ...sama, class: x.pisah === 'koma' ? 'pendek' : 'sedang' })}</label>`;
-  return kolom({ ...sama, placeholder: x.ph, ...(x.jenis === 'angka' && { inputmode: 'numeric' }) });
-}
+const ketik = ({ jalur, label, nilai, kunci, ph = '', lain = '' }) =>
+  `<input type="text" name="${nama(jalur)}" aria-label="${label}" placeholder="${ph}" data-draf="${kunci}" data-ketik="aturan"${lain} value="${esc(nilai)}">`;
+const kolomIsian = (fitur, x) => ketik({
+  jalur: x.jalur, label: x.label, nilai: teksKolom(fitur, x), kunci: kunciDraf(fitur, x.jalur), ph: x.ph,
+  lain: x.jenis === 'angka' ? ' inputmode="numeric"' : '',
+});
 
 /** Pilihan tombol; nilai tersimpan di luar pilihan tetap ditampilkan. */
 function opsiLengkap(fitur, x) {
-  if (x.jenis === 'banyak') return x.opsi;
-  const lain = [ambil(data().aturan[fitur], x.jalur), kini(fitur, x.jalur)]
-    .filter((v) => !x.opsi.some(([o]) => String(o) === String(v)));
+  const lain = [data().aturan[fitur][x.jalur], kini(fitur, x.jalur)]
+    .filter((v) => v !== undefined && !x.opsi.some(([o]) => String(o) === String(v)));
   return [...x.opsi, ...[...new Set(lain)].map((v) => [v, esc(x.sebut(v))])];
 }
 
-function grupTombol(fitur, x, mati) {
-  const nilai = kini(fitur, x.jalur);
-  const ditekan = (v) => (x.jenis === 'banyak' ? nilai.includes(v) : String(nilai) === String(v));
-  const tombolnya = opsiLengkap(fitur, x).map(([v, isi]) => pilihan({
-    aksi: x.jenis === 'banyak' ? 'aturan-banyak' : 'aturan-pilih', v, isi, on: ditekan(v), mati, data: { jalur: x.jalur },
-  })).join('');
-  return `<div class="f" role="group" aria-label="${x.label}"><h3>${x.label}</h3><div class="pilih">${tombolnya}</div>${keterangan(x.t)}</div>`;
+function isiButir(fitur, x) {
+  if (x.jenis === 'baris') {
+    return areaTeks({ label: x.label, name: nama(x.jalur), draf: kunciDraf(fitur, x.jalur), nilai: teksKolom(fitur, x), 'data-ketik': 'aturan' });
+  }
+  if (x.jenis !== 'pilih') return kolomIsian(fitur, x);
+  const nilai = String(kini(fitur, x.jalur));
+  return `<div class="pilih" role="group" aria-label="${x.label}">${opsiLengkap(fitur, x).map(([v, isi]) =>
+    pilihan({ aksi: 'aturan-pilih', v, isi, on: nilai === String(v), data: { jalur: x.jalur } })).join('')}</div>`;
 }
 
-function saklar(fitur, x, mati) {
-  const nyala = Boolean(kini(fitur, x.jalur));
-  return `<div class="skl"><span><b>${x.label}</b>${keterangan(x.t)}</span>
-    <button type="button" role="switch" data-aksi="aturan-saklar" data-jalur="${x.jalur}" aria-checked="${nyala}" aria-label="${x.label}"${mati ? ' disabled' : ''}><i></i></button></div>`;
+const PANAH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+
+function butir(fitur, x, mati) {
+  const nilai = tertulis(fitur, x);
+  const isi = `<span${kelasUbah(fitur, x)}>${x.label}</span><span class="nilai${nilai === '' ? ' belum' : ''}">${nilai === '' ? 'Belum diisi' : esc(nilai)}</span>`;
+  if (mati) return `<div class="butir"><div class="butir-kepala">${isi}</div></div>`;
+  const buka = ui().bukaAturan === x.jalur;
+  return `<div class="butir${buka ? ' buka' : ''}"><button type="button" class="butir-kepala" data-aksi="aturan-buka" data-jalur="${x.jalur}" aria-expanded="${buka}">${isi}${PANAH}</button>
+    ${buka ? `<div class="butir-isi">${isiButir(fitur, x)}${keterangan(x.t)}</div>` : ''}</div>`;
 }
 
-function tabelTema(fitur, x) {
+const tombolSaklar = ({ aksi, jalur, v, label, nyala }) =>
+  `<button type="button" class="saklar" role="switch" data-aksi="${aksi}" data-jalur="${jalur}"${v === undefined ? '' : ` data-v="${v}"`} aria-checked="${nyala}" aria-label="${label}"><i></i></button>`;
+
+const saklar = (fitur, x) => `<div class="butir-saklar"><span${kelasUbah(fitur, x)}>${x.label}${keterangan(x.t)}</span>
+  ${tombolSaklar({ aksi: 'aturan-saklar', jalur: x.jalur, label: x.label, nyala: Boolean(kini(fitur, x.jalur)) })}</div>`;
+
+function keping(fitur, x) {
+  const butirnya = kini(fitur, x.jalur).map((k) => `<span>${esc(k)}<button type="button" data-aksi="aturan-hapus" data-jalur="${x.jalur}" data-v="${esc(k)}" aria-label="Hapus ${esc(k)}">&times;</button></span>`);
+  const kunci = kunciTambah(fitur, x.jalur);
+  const isian = ketik({
+    jalur: `${x.jalur}-baru`, label: x.ph, nilai: baca().draf[kunci] ?? '', kunci, ph: x.ph, lain: ` data-enter="aturan-tambah" data-jalur="${x.jalur}"`,
+  });
+  return `${x.t ? `<div class="label-keping"><span${kelasUbah(fitur, x)}>${x.label}</span>${keterangan(x.t)}</div>` : ''}
+    <div class="keping" role="group" aria-label="${x.label}">${butirnya.join('')}<div>${isian}${tombol({ aksi: 'aturan-tambah', isi: 'Tambah', kelas: 'tambah', data: { jalur: x.jalur } })}</div></div>`;
+}
+
+function tabelBentuk(fitur) {
+  const kolom = (jalur) => kolomIsian(fitur, isianJalur(fitur, jalur));
+  const baris = Object.entries(BENTUK).map(([j, namaBentuk]) => {
+    const jalur = `bentuk.${j}.hari`;
+    const dipilih = kini(fitur, jalur);
+    const hari = HARI_SINGKAT.map((h, i) => `<button type="button" data-aksi="aturan-banyak" data-jalur="${jalur}" data-v="${i}" aria-pressed="${dipilih.includes(i)}" aria-label="${HARI[i]}">${h}</button>`);
+    const platform = j === 'soal' ? ['yt'] : bolehPlatform(j);
+    return `<div class="tabel-bentuk"><b>${namaBentuk}<span class="logos">${platform.map(lg).join('')}</span></b>${kolom(`bentuk.${j}.jam`)}
+      <div class="tujuh" role="group" aria-label="Hari tayang ${namaBentuk}">${hari.join('')}</div><div class="hashtag">${kolom(`bentuk.${j}.tags`)}</div></div>`;
+  });
+  return `<div class="tabel-bentuk judul-kolom" aria-hidden="true"><span></span><span>Jam</span><span>Hari</span><span>Hashtag</span></div>${baris.join('')}`;
+}
+
+function tabelTema(fitur) {
+  const nyala = kini(fitur, 'hari');
   const baris = HARI.map((h, i) => {
     const isian = (kunci, label) => {
-      const jalur = `${x.jalur}.${i}.${kunci}`;
-      const nilai = nilaiDraf(kunciDraf(fitur, jalur), ambil(data().aturan[fitur], jalur));
-      return `<input name="${jalur.replaceAll('.', '-')}" aria-label="${label} ${h}" data-draf="${kunciDraf(fitur, jalur)}" value="${esc(nilai)}">`;
+      const jalur = `tema.${i}.${kunci}`;
+      const nilai = baca().draf[kunciDraf(fitur, jalur)] ?? data().aturan[fitur].tema[i][kunci];
+      return ketik({ jalur, label: `${label} ${h}`, nilai, kunci: kunciDraf(fitur, jalur) });
     };
-    return `<b>${h}</b>${isian('tema', 'Tema')}${isian('catatan', 'Catatan')}`;
+    return `<div class="tabel-tema${nyala.includes(i) ? '' : ' mati'}">${tombolSaklar({ aksi: 'aturan-banyak', jalur: 'hari', v: i, label: `Story ${h}`, nyala: nyala.includes(i) })}
+      <b>${h}</b>${isian('tema', 'Tema')}${isian('catatan', 'Yang dilakukan')}</div>`;
   });
-  return `<div class="tema">${baris.join('')}</div>`;
+  return `<div class="tabel-tema judul-kolom" aria-hidden="true"><span></span><span>Hari</span><span>Tema</span><span>Yang dilakukan</span></div>${baris.join('')}`;
 }
 
-function bidang(fitur, x, mati, polos = false) {
-  if (x.jenis === 'deret') {
-    return `<div class="isian ${x.kelas}">${x.isi.map((y) => bidang(fitur, y, mati, true)).join('')}</div>`;
-  }
-  if (x.jenis === 'tema') return tabelTema(fitur, x);
-  if (x.jenis === 'saklar') return saklar(fitur, x, mati);
-  if (x.jenis === 'pilih' || x.jenis === 'banyak') return grupTombol(fitur, x, mati);
-  const isian = isianKetik(fitur, x, mati);
-  return polos ? isian : `<div class="f">${isian}${keterangan(x.t)}</div>`;
-}
+const PEMBUAT = { tabelBentuk, tabelTema, saklar, keping };
+const bidang = (fitur, x, mati) => (PEMBUAT[x.jenis] ?? butir)(fitur, x, mati);
 
 function bagian(fitur, b) {
   const mati = Boolean(b.pemilik) && data().saya.peran !== 'pemilik';
-  return `<section class="kartu"><h2>${b.h}</h2>${keterangan(b.t)}${b.isi.map((x) => bidang(fitur, x, mati)).join('')}
-    ${mati ? '<p class="peringatan">Bagian ini hanya bisa diubah Pemilik.</p>' : ''}</section>`;
+  return `<section class="bagian-aturan${b.penuh ? ' penuh' : ''}"><div><h2>${b.h}</h2>${keterangan(b.t)}</div>
+    <div>${b.isi.map((x) => bidang(fitur, x, mati)).join('')}</div></section>`;
 }
 
 function terakhirDiubah(fitur) {
@@ -87,8 +109,12 @@ function terakhirDiubah(fitur) {
 
 export function tampilAturan(fitur) {
   const s = SKEMA[fitur];
-  return `${tautanKembali(s.balik, `Kembali ke ${s.nama}`)}<div class="mt12">${kepala(s.judul, `Pemilik dan Tim bisa mengubah. ${terakhirDiubah(fitur)}`)}</div>
+  const n = jumlahUbah(fitur);
+  const bawaan = tombol({ aksi: 'aturan-bawaan', isi: 'Kembalikan bawaan', kelas: 'tombol salin', data: { v: fitur } });
+  return `${tautanKembali(s.balik, `Kembali ke ${s.nama}`)}
     <form class="fatur" data-form="aturan" data-fitur="${fitur}" data-awalan-draf="${awalanDraf(fitur)}" novalidate>
-    ${s.bagian.map((b) => bagian(fitur, b)).join('')}<div class="aksi"><button class="tombol utama">Simpan aturan</button>
-    ${tombol({ aksi: 'aturan-bawaan', isi: 'Kembalikan bawaan', data: { v: fitur } })}</div></form>`;
+    ${kepala(s.judul, `Tekan satu baris untuk mengubahnya. ${terakhirDiubah(fitur)}`, bawaan)}
+    <div class="panel-aturan">${s.bagian.map((b) => bagian(fitur, b)).join('')}</div>
+    <div class="bilah-simpan" role="status"${n ? '' : ' hidden'}><span>${teksUbahan(n)}</span>
+    <div class="pilih">${tombol({ aksi: 'aturan-batal', isi: 'Batalkan', data: { v: fitur } })}<button class="tombol utama">Simpan aturan</button></div></div></form>`;
 }

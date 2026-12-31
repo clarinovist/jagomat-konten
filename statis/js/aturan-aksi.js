@@ -1,14 +1,16 @@
-// Menyimpan dan mengembalikan aturan.
-import { data, gambar, ubahUI, simpanDraf, hapusDraf, baca } from './keadaan.js';
+// Mengubah, menyimpan, dan mengembalikan aturan.
+import { data, gambar, ui, ubahUI, simpanDraf, hapusDraf } from './keadaan.js';
 import { kirim } from './api.js';
-import { jalankan, toast, galat } from './aksi.js';
+import { $, jalankan, toast, galat, hapusGalat } from './aksi.js';
 import { konfirmasi } from './dialog.js';
 import { SKEMA } from './aturan-skema.js';
-import { ambil, pasang, urai, keKolom, daftarIsian } from './aturan-nilai.js';
-import { kini, kunciDraf, awalanDraf } from './aturan.js';
+import { ambil, pasang } from './aturan-nilai.js';
+import {
+  awalanDraf, isianJalur, jumlahUbah, kepingLengkap, kini, kunciDraf, kunciTambah, susunUbahan,
+} from './aturan-draf.js';
+import { teksUbahan } from './aturan.js';
 
 const fiturDari = (el) => el.closest('form').dataset.fitur;
-const isianJalur = (fitur, jalur) => daftarIsian(SKEMA[fitur].bagian).find((x) => x.jalur === jalur);
 
 function catat(el, nilaiBaru) {
   const fitur = fiturDari(el);
@@ -33,58 +35,55 @@ function pilihBanyak(el) {
   });
 }
 
-/** Isian yang diketik: ambil drafnya, atau nilai tersimpan bila belum disentuh. */
-function nilaiKetik(fitur, x) {
-  const kunci = kunciDraf(fitur, x.jalur);
-  const { draf } = baca();
-  return urai(x, kunci in draf ? draf[kunci] : String(keKolom(x, ambil(data().aturan[fitur], x.jalur))));
+const isianTerbuka = () => $('.butir-isi input, .butir-isi textarea');
+
+function buka(el) {
+  const { jalur } = el.dataset;
+  ubahUI({ bukaAturan: ui().bukaAturan === jalur ? '' : jalur });
+  gambar();
+  isianTerbuka()?.focus({ preventScroll: true });
 }
 
-function nilaiTema(fitur, x) {
-  const tema = data().aturan[fitur][x.jalur].map((t, i) =>
-    Object.fromEntries(['tema', 'catatan'].map((k) => [k, String(kini(fitur, `${x.jalur}.${i}.${k}`) ?? t[k]).trim()])));
-  return tema.some((t) => !t.tema) ? { galat: 'Tema setiap hari harus diisi.' } : { nilai: tema };
+const kolomTambah = (jalur) => $(`[data-enter][data-jalur="${jalur}"]`);
+
+function tambahKeping(fitur, jalur) {
+  simpanDraf(kunciDraf(fitur, jalur), kepingLengkap(fitur, jalur));
+  simpanDraf(kunciTambah(fitur, jalur), '');
+  gambar();
+  kolomTambah(jalur).focus({ preventScroll: true });
 }
 
-function nilaiIsian(fitur, x) {
-  if (x.jenis === 'tema') return nilaiTema(fitur, x);
-  if (['pilih', 'banyak', 'saklar'].includes(x.jenis)) return { nilai: kini(fitur, x.jalur) };
-  return nilaiKetik(fitur, x);
+function hapusKeping(el) {
+  const { jalur } = el.dataset;
+  catat(el, (fitur) => kini(fitur, jalur).filter((k) => k !== el.dataset.v));
+  kolomTambah(jalur).focus({ preventScroll: true });
 }
 
-/** Ada draf untuk isian ini (tema menyimpan draf per hari, mis. "tema.0.tema"). */
-function disentuh(fitur, x) {
-  const kunci = kunciDraf(fitur, x.jalur);
-  return Object.keys(baca().draf).some((k) => k === kunci || k.startsWith(`${kunci}.`));
-}
-
-/**
- * Susun isi PATCH dari isian yang disentuh saja, supaya perubahan orang lain di isian lain tidak tertimpa.
- * Bagian khusus Pemilik tidak ikut bila yang menyimpan bukan Pemilik.
- */
-function susun(fitur) {
-  const pemilik = data().saya.peran === 'pemilik';
-  const isian = daftarIsian(SKEMA[fitur].bagian.filter((b) => !b.pemilik || pemilik)).filter((x) => disentuh(fitur, x));
-  let isi = {};
-  for (const x of isian) {
-    const hasil = nilaiIsian(fitur, x);
-    if (hasil.galat) return hasil;
-    isi = pasang(isi, x.jalur, hasil.nilai);
-  }
-  return { isi };
+function lupakan(fitur) {
+  hapusDraf(awalanDraf(fitur));
+  ubahUI({ bukaAturan: '' });
+  hapusGalat();
+  gambar();
 }
 
 function selesai(fitur, pesan) {
-  hapusDraf(awalanDraf(fitur));
   if (fitur === 'home') ubahUI({ rentang: null });
-  gambar();
+  lupakan(fitur);
   toast(pesan);
+}
+
+/** Buka baris yang salah isi supaya langsung bisa dibetulkan. */
+function tunjukkan(x, sebab) {
+  if (x.jenis !== 'tema') ubahUI({ bukaAturan: x.jalur });
+  gambar();
+  galat(sebab);
 }
 
 async function simpan(form, tombolKirim) {
   const { fitur } = form.dataset;
-  const { isi, galat: sebab } = susun(fitur);
-  if (sebab) { galat(sebab); return; }
+  if (!jumlahUbah(fitur)) return;
+  const { isi, galat: sebab, x } = susunUbahan(fitur, pasang);
+  if (sebab) { tunjukkan(x, sebab); return; }
   await jalankan(tombolKirim, async () => {
     await kirim('PATCH', `/api/aturan/${fitur}`, isi);
     selesai(fitur, 'Aturan tersimpan');
@@ -105,10 +104,23 @@ function bawaan(el) {
   });
 }
 
+/** Selagi mengetik halaman tidak digambar ulang, jadi bilah simpannya diperbarui sendiri. */
+function perbaruiBilah(el) {
+  const n = jumlahUbah(fiturDari(el));
+  const bilah = $('.bilah-simpan');
+  bilah.hidden = !n;
+  $('span', bilah).textContent = teksUbahan(n);
+}
+
 export const formulir = { aturan: simpan };
+export const ketik = { aturan: perbaruiBilah };
 export const aksi = {
+  'aturan-buka': buka,
   'aturan-pilih': pilihSatu,
   'aturan-banyak': pilihBanyak,
   'aturan-saklar': (el) => catat(el, (fitur, jalur) => !kini(fitur, jalur)),
+  'aturan-tambah': (el) => tambahKeping(fiturDari(el), el.dataset.jalur),
+  'aturan-hapus': hapusKeping,
+  'aturan-batal': (el) => lupakan(el.dataset.v),
   'aturan-bawaan': bawaan,
 };

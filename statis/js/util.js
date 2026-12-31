@@ -16,6 +16,8 @@ export const POLA_JAM = '([01][0-9]|2[0-3])[.][0-5][0-9]';
 
 const ENTITAS = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ENTITAS[c]);
+/** Judul untuk daftar: hashtag di ujung caption dibuang; "#1" dan hashtag di tengah kalimat tetap. */
+export const judulRingkas = (judul) => String(judul ?? '').replace(/(?:\s+#(?!\d+(?:\s|$))\S+)+\s*$/, '');
 export const bolehLink = (s) => /^https?:\/\/\S+$/i.test(s ?? '');
 
 const keTanggal = (s) => new Date(`${s}T00:00:00`);

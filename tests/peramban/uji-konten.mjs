@@ -180,9 +180,10 @@ async function peranTim() {
   await h.hash('iklan');
   cek('tim tanpa pilihan dana', !(await h.ada('[data-aksi="dana"]')) && !(await h.ada('[data-aksi="setujui-dana"]')));
   await h.hash('aturan-iklan');
-  cek('batas dana nonaktif untuk tim', await h.nilai(`document.querySelector('[name="batas_harian"]').disabled`));
+  cek('batas dana hanya terbaca untuk tim', /300\.000/.test(await h.teks('.panel-aturan')) && !(await h.ada('[data-jalur="batas_harian"], [name="batas_harian"]')));
+  await h.klik('[data-aksi="aturan-buka"][data-jalur="link"]');
   await h.isi('[name="link"]', 'https://jagomat.id/uji');
-  await h.klik('form.fatur button.utama', 900);
+  await h.klik('form.fatur .bilah-simpan button.utama', 900);
   const a = (await semua()).aturan.iklan;
   cek('tim menyimpan aturan iklan tanpa batas dana', a.link === 'https://jagomat.id/uji' && a.batas_harian === 300000, await h.teks('#galat'));
 }

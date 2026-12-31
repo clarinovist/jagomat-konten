@@ -2,7 +2,7 @@
 const UI_AWAL = {
   filter: 'semua', tampil: 'kalender', geserJadwal: 0, pf: 'ig', ubah: null, khusus: {},
   rentang: null, tabBank: 'ide', kel: '', tabAtur: 'saya', danaLain: false,
-  nBank: 12, rk: false, peringkat: '',
+  nBank: 12, rk: false, peringkat: '', laluBuka: false, bukaAturan: '',
 };
 /** Saringan dan tampilan tab Pustaka. "st" satu pilihan untuk hasil sekaligus status. */
 export const SARING_AWAL = { cari: '', st: 'semua', bentuk: '', pf: '', kel: '', th: '', bl: '' };
