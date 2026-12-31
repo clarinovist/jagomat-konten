@@ -162,6 +162,8 @@ tanpa mengikuti pengalihan, dengan batas waktu dan ukuran jawaban.
   ditautkan di konten mana pun (termasuk draf dan arsip) dibuat menjadi konten `soal` berstatus `Sudah tayang`, bertanggal
   terbit WIB, dengan catatan "Diambil otomatis dari YouTube.". Selama catatan itu tidak diubah, konten tersebut diarsipkan
   begitu video yang sama ditautkan di konten lain yang sudah tayang. Yang diarsipkan tidak dibuat ulang.
+- **Postingan Instagram:** Reels menjadi `reels`, foto dan carousel menjadi `feed`, 90 hari terakhir, dengan caption asli dan judul
+  dari baris pertamanya. Aturan link, arsip, dan salinannya sama dengan YouTube; catatannya "Diambil otomatis dari Instagram.".
 - **Instagram:** reach, view, like, komen, simpan, bagi, followers ig, story view dan balas untuk hari ini. Metrik yang ditolak
   dilewati satu per satu. Token berawalan `EAA` (login terpadu) memakai `graph.facebook.com` dan tidak diperpanjang. Token lain diperpanjang bila lebih dari 7 hari; hasilnya di `data/token-instagram.json` (0600) bersama SHA-256
   token env asalnya, dan diabaikan bila token env diganti.

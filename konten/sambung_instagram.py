@@ -1,21 +1,22 @@
-"""Instagram API (baca saja): followers, insight media, dan story hari ini.
+"""Instagram API (baca saja): followers, postingan sebagai konten, insight-nya, dan story hari ini.
 Token login terpadu (aplikasi Meta baru) memakai host Facebook; token login Instagram memakai host lama."""
 
 import re
 import time
 from dataclasses import replace
-from datetime import datetime, timedelta
-from urllib.parse import urlsplit
+from datetime import datetime
 
-from . import db, layanan_insight, sasaran, token_ig, waktu
+from . import db, layanan_insight, salinan_otomatis, sasaran, token_ig, waktu
 from .galat import GalatLayanan
 from .graph import VERSI, ambil_json
 from .konteks_sambungan import Konteks, Tarikan, bilangan, daftar_objek, nama_publik
+from .postingan_instagram import SUMBER, kode_butir, kode_media, postingan, waktu_wib
 
 HOST = "graph.instagram.com"
 HOST_TERPADU = "graph.facebook.com"
 AWALAN_TERPADU = "EAA"  # semua token yang diterbitkan Facebook
 KOLOM_PROFIL = "username,followers_count"
+KOLOM_MEDIA = "id,shortcode,permalink,timestamp,media_type,media_product_type,caption"
 HARI_DETIK = 24 * 60 * 60
 PERPANJANG_SETELAH = 7 * HARI_DETIK
 UMUR_TOKEN = 60 * HARI_DETIK
@@ -25,23 +26,7 @@ METRIK = {"reach": "reach", "views": "view", "likes": "like", "comments": "komen
           "saved": "simpan", "shares": "bagi"}
 METRIK_STORY = {"views": "view", "replies": "balas"}
 POLA_ID = re.compile(r"[0-9]{1,30}")
-POLA_KODE = re.compile(r"[A-Za-z0-9_-]{5,64}")
 BERHENTI_KODE = ("ditolak", "kuota")
-
-
-def kode_media(link: str) -> str | None:
-    """Shortcode dari link post atau reel; link-nya sendiri tidak pernah dipanggil."""
-    try:
-        bagian = urlsplit(link)
-    except ValueError:
-        return None
-    if (bagian.hostname or "").removeprefix("www.") != "instagram.com":
-        return None
-    potongan = [p for p in bagian.path.split("/") if p]
-    for awal, kode in zip(potongan, potongan[1:]):
-        if awal in ("p", "reel", "reels", "tv") and POLA_KODE.fullmatch(kode):
-            return kode
-    return None
 
 
 def _nomor(nilai) -> str | None:
@@ -51,11 +36,8 @@ def _nomor(nilai) -> str | None:
 
 
 def _tanggal_wib(nilai) -> str | None:
-    try:
-        saat = datetime.strptime(nilai, "%Y-%m-%dT%H:%M:%S%z")
-    except (ValueError, TypeError):
-        return None
-    return saat.astimezone(waktu.WIB).date().isoformat()
+    saat = waktu_wib(nilai)
+    return saat.date().isoformat() if saat else None
 
 
 def _terpadu(token: str) -> bool:
@@ -93,25 +75,31 @@ def _perpanjang(k: Konteks, token_env: str) -> tuple[str, str]:
 
 
 # -- media --
-def _media(k: Konteks, token: str, pengguna: str, dicari: set) -> dict[str, str]:
-    """{shortcode: id media}. Halaman berikutnya diminta lewat penanda, bukan URL dari jawaban."""
-    hasil, penanda = {}, None
-    batas = (waktu.sekarang().date() - timedelta(days=sasaran.HARI_INSIGHT + 10)).isoformat()
+def _media(k: Konteks, token: str, pengguna: str) -> list[dict]:
+    """Postingan yang masih menerima angka. Halaman berikutnya diminta lewat penanda, bukan URL dari jawaban."""
+    hasil, penanda = [], None
+    batas = sasaran.batas_tanggal(sasaran.HARI_INSIGHT)
     for _ in range(HALAMAN_MAKS):
-        query = (("fields", "id,shortcode,permalink,timestamp"), ("limit", PER_HALAMAN))
+        query = (("fields", KOLOM_MEDIA), ("limit", PER_HALAMAN))
         query = (*query, ("after", penanda)) if penanda else query
         jawab = _minta(k, token, f"{pengguna}/media", query)
         daftar = daftar_objek(jawab.get("data"))
-        for butir in daftar:
-            kode = butir.get("shortcode") or kode_media(str(butir.get("permalink")))
-            if kode in dicari and (nomor := _nomor(butir.get("id"))):
-                hasil = {**hasil, kode: nomor}
+        hasil = [*hasil, *daftar]
         halaman = jawab.get("paging") or {}
         penanda = (halaman.get("cursors") or {}).get("after") if halaman.get("next") else None
         terlama = _tanggal_wib(daftar[-1].get("timestamp")) if daftar else None
-        if not isinstance(penanda, str) or dicari <= set(hasil) or (terlama and terlama < batas):
+        if not isinstance(penanda, str) or (terlama and terlama < batas):
             break
     return hasil
+
+
+def _catat_postingan(k: Konteks, media: list[dict]) -> None:
+    """Hanya yang masih menerima angka; yang lebih lama akan selalu kosong."""
+    batas = sasaran.batas_tanggal(sasaran.HARI_INSIGHT)
+    calon = (postingan(b) for b in media)
+    salinan_otomatis.catat_baru(
+        k.jalur_db, SUMBER, [p for p in calon if p and p.terbit.date().isoformat() >= batas])
+    salinan_otomatis.arsipkan(k.jalur_db, SUMBER)
 
 
 def _nilai_metrik(jawab: dict) -> dict:
@@ -148,11 +136,14 @@ def _insight(k: Konteks, token: str, media_id: str, metrik) -> tuple[dict, str]:
 
 def _konten(k: Konteks, token: str, pengguna: str) -> str:
     """Kembalikan kode galat terakhir bila sebagian media gagal."""
+    media = _media(k, token, pengguna)
+    _catat_postingan(k, media)
     tujuan = sasaran.sasaran(k.jalur_db, "ig", kode_media)
-    if not tujuan:
-        return ""
+    nomor = {kode: _nomor(b.get("id")) for b in media if (kode := kode_butir(b)) in tujuan}
     galat = ""
-    for kode, media_id in _media(k, token, pengguna, set(tujuan)).items():
+    for kode, media_id in nomor.items():
+        if not media_id:
+            continue
         if k.berhenti.is_set():
             break
         try:

@@ -68,6 +68,9 @@ Variabel: `KONTEN_IG_TOKEN`.
 3. Di bagian konfigurasi, tambahkan izin `instagram_manage_insights`. `instagram_basic` sudah termasuk. Kedaluwarsa: tidak pernah.
 4. Daftarkan akun Instagram sebagai penguji (Instagram Tester), terima undangannya, lalu buat token di bagian token akses.
 
+Postingan 90 hari terakhir masuk sendiri sebagai Reels atau Feed yang sudah tayang. Untuk yang sudah ada jadwalnya, tempel
+link-nya di konten itu dan tandai Sudah tayang; salinan otomatisnya diarsipkan pada tarikan berikutnya.
+
 Token login terpadu berawalan `EAA`, dipakai di `graph.facebook.com`, dan tidak diperpanjang server. Bila berhenti berlaku,
 statusnya "Kunci ditolak": buat token baru, lalu jalankan `isi-kunci.sh` lagi.
 
