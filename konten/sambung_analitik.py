@@ -6,7 +6,8 @@ from .galat import GalatLayanan
 from .konteks_sambungan import Konteks, Tarikan, nama_publik
 from .video_youtube import id_video
 
-HENTIKAN = ("ditolak", "kuota", "jaringan")  # panggilan berikutnya hampir pasti gagal juga
+HENTIKAN = ("ditolak", "kuota")  # panggilan berikutnya hampir pasti gagal juga
+MAKS_PUTUS = 3  # gangguan jaringan berturut-turut; satu video bermasalah tidak menahan yang lain
 
 
 def _catat(k: Konteks, daftar_konten, nilai: dict) -> None:
@@ -17,7 +18,7 @@ def _catat(k: Konteks, daftar_konten, nilai: dict) -> None:
 
 def _semua_video(k: Konteks, token: str) -> str:
     """Kode galat bila ada yang gagal; tiap video dicatat begitu didapat."""
-    galat, terisi = "", 0
+    galat, terisi, putus = "", 0, 0
     tujuan = sasaran.sasaran(k.jalur_db, "yt", id_video, hari=None)
     for video, daftar_konten in tujuan.items():
         if k.berhenti.is_set():
@@ -26,9 +27,11 @@ def _semua_video(k: Konteks, token: str) -> str:
             nilai = api_analitik.laporan_video(k.jaringan, token, video)
         except GalatLayanan as kejadian:
             galat = kejadian.kode
-            if galat in HENTIKAN:
+            putus = putus + 1 if galat == "jaringan" else 0
+            if galat in HENTIKAN or putus >= MAKS_PUTUS:
                 return galat
             continue
+        putus = 0
         if nilai:
             terisi += 1
             _catat(k, daftar_konten, nilai)

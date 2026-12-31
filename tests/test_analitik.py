@@ -71,7 +71,7 @@ class TesTarikan(KasusTarik):
 
     def test_satu_video_gagal_yang_lain_tetap_masuk(self):
         lain = self.tayang("yt", "https://youtu.be/vidUJI00002", tgl="2020-01-01")
-        for status in (400, 403):
+        for status in (400, 403, 500):
             pasang_analitik(self.tiruan, lambda p, s=status: (s, {}) if VIDEO in p.query["filters"] else laporan())
             self.assertTrue(self.ambil(self.bos, "analitik")["galat"])
             self.assertEqual(3, self.angka(lain, "yt")["subs"])
@@ -82,6 +82,13 @@ class TesTarikan(KasusTarik):
         pasang_analitik(self.tiruan, (429, {}))
         self.assertIn("Batas pemakaian", self.ambil(self.bos, "analitik")["galat"])
         self.assertEqual(1, len(self.tiruan.ke(YA)))
+
+    def test_gangguan_berturut_turut_menghentikan_sisanya(self):
+        for nomor in range(2, 7):
+            self.tayang("yt", f"https://youtu.be/vidUJI{nomor:05d}")
+        pasang_analitik(self.tiruan, (503, {}))
+        self.assertIn("tidak bisa dihubungi", self.ambil(self.bos, "analitik")["galat"])
+        self.assertEqual(3, len(self.tiruan.ke(YA)))
 
     def test_izin_dicabut_atau_client_salah(self):
         for sebab, pesan in (("invalid_grant", PESAN_IZIN), ("invalid_client", "Kunci ditolak layanan.")):
