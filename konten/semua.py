@@ -66,6 +66,7 @@ def _tayang(kat, konten_id: int) -> dict:
             **{k: baris[k] for k in KOLOM_TAYANG},
             "berkas": kat.lampiran.get(kunci, []),
             "insight": kat.insight.get(kunci, (None, None))[0],
+            "insight_api": kat.dari_api.get(kunci, {}),
             "hasil": kat.hasil.get((konten_id, pf)),
         }
     return hasil
@@ -96,7 +97,8 @@ def _story(con, kat, sejak: str) -> list[dict]:
     for b in con.execute("SELECT * FROM story WHERE tgl >= ? ORDER BY tgl", (sejak,)):
         kunci = ("story", b["tgl"])
         insight = kat.insight.get(kunci, (None, None))[0]
-        hasil.append({**dict(b), "berkas": kat.lampiran.get(kunci, []), "insight": insight})
+        hasil.append({**dict(b), "berkas": kat.lampiran.get(kunci, []), "insight": insight,
+                      "insight_api": kat.dari_api.get(kunci, {})})
     return hasil
 
 

@@ -13,7 +13,7 @@ import {
 import { kartuHasil, jejak } from './konten-hasil.js';
 import { sedangMundur } from './jendela.js';
 import { galeri, tombolUnduh, areaUnggah } from './berkas.js';
-import { formInsight } from './insight.js';
+import { daftarAngka, formInsight } from './insight.js';
 import { tampilJadwal } from './jadwal.js';
 
 const sedangUbah = (c, bidang) => ui().ubah === `konten:${c.id}:${bidang}`;
@@ -116,24 +116,25 @@ const SUMBER_OTOMATIS = { ig: 'instagram', yt: 'youtube' };
 function ketOtomatis(k) {
   if (!SUMBER_OTOMATIS[k]) return 'Angka TikTok diisi manual.';
   return data().sambungan?.[SUMBER_OTOMATIS[k]]
-    ? 'Sebagian angka terisi otomatis bila link tayang sudah ditempel.'
+    ? 'Angka dari API terisi sendiri bila link tayang sudah ditempel.'
     : 'Nanti terisi otomatis setelah API tersambung.';
 }
 
 function ketInsight(c, k) {
+  if (Object.keys(c.tayang[k].insight_api ?? {}).length) return '';
   const { baca_hari: hari } = data().aturan.evaluasi;
   const kapan = c.tgl ? `Isi pada ${pendek(geserHari(c.tgl, hari))}, hari ke-${hari} setelah tayang.` : 'Diisi tim setelah tayang.';
   return `${kapan} ${ketOtomatis(k)}`;
 }
 
 function kartuInsight(c, k) {
-  if (c.tayang[k].status !== TAYANG && !c.tayang[k].insight) {
-    return `<section class="kartu"><h2>Insight ${PF[k]}</h2><p class="kecil mt8">Angkanya diisi setelah status di ${PF[k]} menjadi Sudah tayang.</p></section>`;
+  if (c.tayang[k].status !== TAYANG) {
+    return `<section class="kartu"><h2>Insight ${PF[k]}</h2><p class="kecil mt8">Angkanya diisi setelah status di ${PF[k]} menjadi Sudah tayang.</p>${daftarAngka(k, c.tayang[k].insight)}</section>`;
   }
   const aturan = data().aturan.evaluasi;
   const n = c.tayang[k].hasil?.nilai ?? null;
   return formInsight({
-    jenis: 'konten', ref: c.id, pf: k, nilai: c.tayang[k].insight, judul: `Insight ${PF[k]}`, ket: ketInsight(c, k),
+    jenis: 'konten', ref: c.id, pf: k, nilai: c.tayang[k].insight, otomatis: c.tayang[k].insight_api, judul: `Insight ${PF[k]}`, ket: ketInsight(c, k),
     tambahan: n === null ? '' : `<p class="mb14"><b>${tulisNilai(aturan, k, n)}</b> ${ukuranAktif(aturan, k).nama.toLowerCase()}</p>`,
   });
 }

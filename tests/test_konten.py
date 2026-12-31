@@ -99,6 +99,7 @@ class TesKonten(KasusServer):
     def test_insight_buruk(self):
         sari = self.tim()
         konten = self.konten_baru(sari, bentuk="soal", platform=["yt"])
+        self.ok(sari, "PUT", f"/api/konten/{konten['id']}/tayang/yt", {"status": "Sudah tayang"})
         dasar = {"jenis": "konten", "ref": konten["id"], "platform": "yt"}
         for nilai in ({"like": -1}, {"like": 1.5}, {"like": True}, {"like": "3"}, {"tonton": 101}, {"reach": 1}, []):
             with self.subTest(nilai=nilai):

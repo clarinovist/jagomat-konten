@@ -55,6 +55,8 @@ Semua video publik di kanal masuk sendiri sebagai konten Video soal yang sudah t
 sudah ada jadwalnya, tempel link-nya di konten itu dan tandai Sudah tayang; salinan otomatisnya diarsipkan pada tarikan
 berikutnya. Video yang tidak perlu tampil cukup diarsipkan.
 
+Angka yang sudah diambil dari API tidak bisa diubah manual, berlaku juga untuk Instagram.
+
 Hanya data publik yang dibaca. Lama tonton dan subscriber dari satu video tidak tersedia lewat kunci API, jadi tetap
 diisi manual. Jumlah subscriber dibulatkan oleh YouTube (3 angka penting).
 

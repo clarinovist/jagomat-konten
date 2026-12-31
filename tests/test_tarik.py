@@ -7,7 +7,7 @@ import unittest
 from tiruan import ENV, KasusSambungan
 from tiruan_layanan import (IG, KODE_IG, META, VIDEO, YT, cap_graph, metrik, pasang_instagram, pasang_instagram_terpadu,
                             pasang_meta, pasang_youtube)
-from konten import db, sambung_instagram, sambung_youtube, token_ig, waktu
+from konten import db, layanan_insight, sambung_instagram, sambung_youtube, token_ig, waktu
 
 
 class KasusTarik(KasusSambungan):
@@ -26,7 +26,7 @@ class KasusTarik(KasusSambungan):
         with db.sambungan(self.konfig.jalur_db) as con:
             baris = con.execute("SELECT nilai FROM insight WHERE konten_id = ? AND platform = ? "
                                 "ORDER BY dicatat DESC, id DESC", (konten_id, platform)).fetchone()
-        return json.loads(baris["nilai"]) if baris else None
+        return layanan_insight.pisah(baris["nilai"])[0] if baris else None
 
     def catat(self, konten_id: int, platform: str, nilai: dict) -> None:
         self.ok(self.bos, "PUT", "/api/insight",

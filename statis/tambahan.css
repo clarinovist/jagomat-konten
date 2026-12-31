@@ -36,6 +36,7 @@ figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px
 .blok:last-child{padding-bottom:0}.blok p.hampa{color:var(--redup)}
 .pilih button.tombol{border-radius:12px;border-color:var(--kontrol)}.pilih button.utama{border-color:var(--teal);background:var(--teal)}.pilih button.bahaya{border-color:var(--koral)}
 .isian{align-items:end}
+.angka-api{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin:14px 0 8px}.angka-api dt{font-size:14px;color:var(--redup)}.angka-api dd{margin:0;font-weight:700;font-size:20px}
 figcaption .nama{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .catatan-teks{white-space:pre-wrap;overflow-wrap:anywhere}
 h1,h2,h3,.baris b,.ev,.ide p{overflow-wrap:anywhere}

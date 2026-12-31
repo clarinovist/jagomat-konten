@@ -50,7 +50,7 @@ export function tampilStory(tgl) {
     <div class="kepala mt12"><div><h1>Story: ${esc(s.tema)}</h1><p>${panjang(tgl)} pukul ${esc(s.jam)}</p></div>
     <div class="pilih tengah">${pilPf('ig')}${pilStatus(labelStory(data(), s))}</div></div>
     <div class="detail">${kartuAset(s)}<div class="stack-kiri">${kartuStatus(s)}${kartuCatatan(s)}
-    ${formInsight({ jenis: 'story', ref: s.tgl, nilai: s.insight, judul: 'Insight story' })}</div></div>`;
+    ${formInsight({ jenis: 'story', ref: s.tgl, nilai: s.insight, otomatis: s.insight_api, judul: 'Insight story' })}</div></div>`;
 }
 
 async function simpanCatatan(form, tombolKirim) {

@@ -26,8 +26,8 @@ Platform: `ig` `tt` `yt`. Tanggal `YYYY-MM-DD` (WIB), jam `HH.MM`.
 { saya:{nama,peran:"pemilik"|"tim"|"token"}, hari_ini, sejak,
   konten:[{id,kode,bentuk:"reels"|"feed"|"soal",judul,tgl|null,jam,caption,pin,tags,catatan,kelompok,berkas:[B],
            label:LABEL|null, dari:{id,kode,tgl|null}|null, ulang:[{id,kode,tgl|null}],
-           tayang:{ig?:{status,link,caption|null,pin|null,berkas:[B],insight:{...}|null,alasan:""|teks,hasil:H|null}, tt?:..., yt?:...}}],
-  story:[{tgl,jam,tema,catatan,status,link,berkas:[B],insight|null}],        // hanya hari yang tersimpan
+           tayang:{ig?:{status,link,caption|null,pin|null,berkas:[B],insight:{...}|null,insight_api:{kolom:tgl},alasan:""|teks,hasil:H|null}, tt?:..., yt?:...}}],
+  story:[{tgl,jam,tema,catatan,status,link,berkas:[B],insight|null,insight_api}],        // hanya hari yang tersimpan
   bank:[{id,jenis:"ide"|"ref",judul,catatan,link,bentuk|null,platform|null,asal,kelompok:""|teks,dibuat:"YYYY-MM-DD"}],
   iklan:[{id,judul,pesan_ke,format,teks,judul_iklan,tombol,link,berkas:{feed:B|null,tegak:B|null}}],
   kampanye:{nama,tujuan,pesan:[..],dana_harian|null,lama_hari|null,status},
@@ -46,6 +46,8 @@ lama. Rata-rata pembanding selalu dihitung dari SEMUA konten, bukan dari jendela
 `caption`/`pin`/`berkas` di `tayang` yang null/kosong berarti ikut milik konten.
 Insight: ig reach view like komen simpan bagi; tt view like komen simpan bagi; yt view like komen tonton(0-100) subs;
 story view balas ketuk. Bilangan >= 0 (tonton boleh desimal). Yang kosong tidak disimpan.
+`insight_api` = kolom yang angkanya dari API beserta tanggal ambilnya. Kolom itu terkunci untuk semua peran: nilai lain ditolak 409, yang tidak
+dikirim tetap. Insight konten hanya diterima bila status platformnya `Sudah tayang` (409). Tandanya disimpan di kunci `api` dalam `insight.nilai`.
 
 ## Label hasil (dihitung server, satu-satunya sumber)
 

@@ -1,4 +1,5 @@
-"""Angka insight: satu baris per tanggal catat, yang terbaru yang tampil."""
+"""Angka insight: satu baris per tanggal catat, yang terbaru yang tampil.
+Angka yang diambil dari API ditandai di dalam nilai ({"api": {kolom: tanggal ambil}}) dan tidak bisa diubah manual."""
 
 import json
 
@@ -14,6 +15,8 @@ KOLOM = {
     "yt": ("view", "like", "komen", "tonton", "subs"),
     "story": ("view", "balas", "ketuk"),
 }
+TANDA_API = "api"
+TAYANG = "Sudah tayang"
 KHUSUS = {"tonton": v.desimal(0, 100)}
 
 
@@ -43,15 +46,36 @@ def catat(con, data: dict) -> None:
         catat_satu(con, bersih)
 
 
-def _gabungan(con, sasaran: dict, baru: dict) -> dict | None:
-    """Nilai terakhir ditimpa hanya oleh yang benar-benar didapat; kosong dan 0 tidak
-    menghapus angka yang sudah ada. None bila tidak ada yang layak dicatat."""
+def pisah(teks: str) -> tuple[dict, dict]:
+    """Isi kolom nilai -> (angka, {kolom dari API: tanggal ambil})."""
+    isi = json.loads(teks)
+    return {k: n for k, n in isi.items() if k != TANDA_API}, isi.get(TANDA_API) or {}
+
+
+def _terakhir(con, sasaran: dict) -> tuple[dict, dict]:
     syarat = " AND ".join(f"{k} = ?" for k in sasaran)
     sql = f"SELECT nilai FROM insight WHERE {syarat} ORDER BY dicatat DESC, id DESC LIMIT 1"
     baris = con.execute(sql, tuple(sasaran.values())).fetchone()
-    lama = json.loads(baris["nilai"]) if baris else {}
-    didapat = {k: v for k, v in baru.items() if v is not None and (v != 0 or not lama.get(k))}
-    return {**lama, **didapat} if didapat else None
+    return pisah(baris["nilai"]) if baris else ({}, {})
+
+
+def _gabungan(con, sasaran: dict, baru: dict) -> tuple[dict, dict] | None:
+    """Nilai terakhir ditimpa hanya oleh yang benar-benar didapat; kosong dan 0 tidak
+    menghapus angka yang sudah ada. None bila tidak ada yang layak dicatat."""
+    lama, dari_api = _terakhir(con, sasaran)
+    didapat = {k: n for k, n in baru.items() if n is not None and (n != 0 or not lama.get(k))}
+    if not didapat:
+        return None
+    return {**lama, **didapat}, {**dari_api, **dict.fromkeys(didapat, waktu.hari_ini())}
+
+
+def _dengan_terkunci(con, sasaran: dict, nilai: dict) -> tuple[dict, dict]:
+    """Isian manual ditambah angka dari API yang tetap. Nilai yang sama persis boleh ikut dikirim."""
+    lama, dari_api = _terakhir(con, sasaran)
+    terkunci = {k: lama[k] for k in dari_api if k in lama}
+    if any(k in terkunci and n != terkunci[k] for k, n in nilai.items()):
+        raise Galat(409, "Angka ini diambil otomatis dari platform, jadi tidak bisa diubah. Muat ulang halaman.")
+    return {**nilai, **terkunci}, dari_api
 
 
 def gabung_konten(con, konten_id: int, platform: str, baru: dict) -> None:
@@ -60,7 +84,7 @@ def gabung_konten(con, konten_id: int, platform: str, baru: dict) -> None:
     with db.transaksi(con):
         isi = _gabungan(con, sasaran, baru)
         if isi is not None:
-            _simpan(con, sasaran, isi)
+            _simpan(con, sasaran, *isi)
 
 
 def gabung_story(con, tgl: str, baru: dict) -> None:
@@ -68,7 +92,7 @@ def gabung_story(con, tgl: str, baru: dict) -> None:
         isi = _gabungan(con, {"story_tgl": tgl}, baru)
         if isi is not None:
             pastikan_baris(con, tgl)
-            _simpan(con, {"story_tgl": tgl}, isi)
+            _simpan(con, {"story_tgl": tgl}, *isi)
 
 
 def _catat_konten(con, bersih: dict) -> None:
@@ -78,7 +102,11 @@ def _catat_konten(con, bersih: dict) -> None:
         raise Galat(400, "platform: wajib diisi untuk insight konten.")
     nilai = _bersih_nilai(platform, bersih["nilai"])
     pastikan_tayang(con, konten_id, platform)
-    _simpan(con, {"konten_id": konten_id, "platform": platform}, nilai)
+    sasaran = {"konten_id": konten_id, "platform": platform}
+    sql = "SELECT status FROM tayang WHERE konten_id = ? AND platform = ?"
+    if con.execute(sql, tuple(sasaran.values())).fetchone()["status"] != TAYANG:
+        raise Galat(409, "Insight baru bisa diisi setelah statusnya Sudah tayang.")
+    _simpan(con, sasaran, *_dengan_terkunci(con, sasaran, nilai))
 
 
 def _catat_story(con, bersih: dict) -> None:
@@ -87,11 +115,12 @@ def _catat_story(con, bersih: dict) -> None:
         raise Galat(400, "platform: story hanya ada di Instagram.")
     nilai = _bersih_nilai("story", bersih["nilai"])
     pastikan_baris(con, tgl)
-    _simpan(con, {"story_tgl": tgl}, nilai)
+    _simpan(con, {"story_tgl": tgl}, *_dengan_terkunci(con, {"story_tgl": tgl}, nilai))
 
 
-def _simpan(con, sasaran: dict, nilai: dict) -> None:
+def _simpan(con, sasaran: dict, nilai: dict, dari_api: dict) -> None:
     baris = {**sasaran, "dicatat": waktu.hari_ini()}
     syarat = " AND ".join(f"{k} = ?" for k in baris)
     con.execute(f"DELETE FROM insight WHERE {syarat}", tuple(baris.values()))
-    db.sisipkan(con, "insight", {**baris, "nilai": json.dumps(nilai)})
+    isi = {**nilai, TANDA_API: dari_api} if dari_api else nilai
+    db.sisipkan(con, "insight", {**baris, "nilai": json.dumps(isi)})

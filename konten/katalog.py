@@ -1,10 +1,9 @@
 """Muatan bersama /api/semua dan /api/pustaka: konten, tayang, insight, berkas, dan label hasil."""
 
-import json
 from collections import defaultdict
 from dataclasses import dataclass
 
-from . import berkas, hasil, layanan_aturan
+from . import berkas, hasil, layanan_aturan, layanan_insight
 from .validasi import PLATFORM
 
 
@@ -14,6 +13,7 @@ class Katalog:
     per_id: dict
     tayang: dict  # konten_id -> {platform: baris}
     insight: dict  # kunci -> (nilai atau None, tanggal catat)
+    dari_api: dict  # kunci -> {kolom insight: tanggal ambil}
     lampiran: dict
     hasil: dict  # (konten_id, platform) -> H
 
@@ -58,16 +58,17 @@ def _lampiran(con) -> defaultdict:
     return kelompok
 
 
-def _insight(con) -> dict:
-    """Urut tanggal catat, jadi yang terbaru menimpa yang lama."""
-    terakhir = {}
+def _insight(con) -> tuple[dict, dict]:
+    """(insight, dari_api). Urut tanggal catat, jadi yang terbaru menimpa yang lama."""
+    terakhir, dari_api = {}, {}
     for b in con.execute("SELECT * FROM insight ORDER BY dicatat, id"):
         if b["konten_id"] is not None:
             kunci = ("konten", b["konten_id"], b["platform"])
         else:
             kunci = ("story", b["story_tgl"])
-        terakhir[kunci] = (json.loads(b["nilai"]) or None, b["dicatat"])
-    return terakhir
+        nilai, dari_api[kunci] = layanan_insight.pisah(b["nilai"])
+        terakhir[kunci] = (nilai or None, b["dicatat"])
+    return terakhir, dari_api
 
 
 def _tayang(con) -> dict:
@@ -94,5 +95,5 @@ def muat(con) -> Katalog:
     konten = [dict(b) for b in con.execute(sql)]
     per_id = {b["id"]: b for b in konten}
     tayang = _tayang(con)
-    insight = _insight(con)
-    return Katalog(konten, per_id, tayang, insight, _lampiran(con), _hasil(con, per_id, tayang, insight))
+    insight, dari_api = _insight(con)
+    return Katalog(konten, per_id, tayang, insight, dari_api, _lampiran(con), _hasil(con, per_id, tayang, insight))
