@@ -185,9 +185,9 @@ tanpa mengikuti pengalihan, dengan batas waktu dan ukuran jawaban.
   Tarikan berkala menjalankan TikTok sesudah Instagram.
 - **Penggabungan caption** (Instagram dan TikTok, bukan video `soal`): postingan yang belum ditautkan di mana pun dicocokkan
   ke konten ber-`tgl` dalam 3 hari dari waktu terbit, sudah `Sudah tayang` berlink di platform lain, dan link platform ini
-  kosong atau tidak terurai. Caption umum atau khusus, spasi digabung, tanpa beda huruf besar/kecil, tanpa elipsis di ujung:
-  salah satu awalan dari yang lain dan yang pendek minimal 20 huruf (caption kosong tidak pernah cocok). Tepat satu konten
-  aktif cocok = ditautkan di situ; lebih dari satu = konten baru. Tidak ada yang aktif tetapi ada arsip: dicari konten aktif
+  kosong atau tidak terurai. Caption umum atau khusus dibandingkan tanpa tagar, spasi digabung, tanpa beda huruf besar/kecil:
+  cocok bila minimal 25 huruf pertamanya sama; ujungnya boleh berbeda (caption kosong tidak pernah cocok). Konten aktif dengan
+  awalan sama terpanjang = ditautkan di situ; bila seri = konten baru. Tidak ada yang aktif tetapi ada arsip: dicari konten aktif
   yang `Sudah tayang` dengan postingan platform lain milik arsip itu (dibandingkan lewat ID hasil urai link, bukan teksnya).
   Tepat satu pemegang dan link platform ini di sana kosong atau tidak terurai = ditautkan ke pemegang itu, apa pun
   caption-nya; platform ini di sana sudah terisi, atau pemegangnya lebih dari satu = konten baru; tidak ada pemegang =

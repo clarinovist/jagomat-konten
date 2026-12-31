@@ -17,24 +17,23 @@ TT_A, TT_B = "7400000000000000011", "7400000000000000012"
 LINK_TT = f"https://www.tiktok.com/@akuntt/video/{TT_A}"
 
 
-class TesSerupa(unittest.TestCase):
-    def test_banyak_titik_tidak_memperlambat(self):
-        teks = "." * 5000 + "x"  # titik di tengah tidak boleh membuat pencocokan macet
-        self.assertTrue(cocok_caption.serupa(teks, teks))
+class TesKemiripan(unittest.TestCase):
+    def test_tagar_spasi_dan_huruf_besar_diabaikan(self):
+        asal = "Contoh  Caption\nUji hari ini, silakan dibaca #fyp #uji"
+        rapi = "contoh caption uji hari ini, silakan dibaca"
+        for lain in (rapi, f"#awal {rapi.upper()}\n#beda"):
+            self.assertEqual(len(rapi), cocok_caption.kemiripan(asal, lain), lain)
+            self.assertEqual(cocok_caption.kemiripan(asal, lain), cocok_caption.kemiripan(lain, asal))
 
-    def test_dirapikan_dan_awalan(self):
-        panjang = "Contoh  Caption\nUji hari ini, silakan dibaca"
-        for lain in ("contoh caption uji hari ini…", "CONTOH CAPTION UJI HARI INI, SILAKAN...",
-                     panjang + " #uji"):
-            self.assertTrue(cocok_caption.serupa(panjang, lain), lain)
-            self.assertTrue(cocok_caption.serupa(lain, panjang), lain)
+    def test_ujung_boleh_berbeda(self):
+        self.assertEqual(30, cocok_caption.kemiripan("a" * 30 + " ikuti akun ini", "a" * 30 + "! simpan dulu"))
 
     def test_pendek_atau_beda_tidak_cocok(self):
         for a, b in (("x", "x"), ("belum ada", "belum ada"), ("", CAPTION), ("", ""), (None, None),
-                     (" \n ", CAPTION), ("." * 30, "." * 30), ("a" * 19, "a" * 19),
-                     ("Contoh caption uji hari Senin", "Contoh caption uji hari Selasa")):
-            self.assertFalse(cocok_caption.serupa(a, b), (a, b))
-        self.assertTrue(cocok_caption.serupa("a" * 20, "a" * 20))
+                     (" \n ", CAPTION), ("a" * 24, "a" * 24), ("#tagar " * 9, "#tagar " * 9),
+                     ("Contoh caption hari Senin", "Contoh caption hari Selasa")):
+            self.assertEqual(0, cocok_caption.kemiripan(a, b), (a, b))
+        self.assertEqual(25, cocok_caption.kemiripan("a" * 25, "a" * 25))
 
 
 class KasusCocok(KasusTarik):
@@ -192,6 +191,18 @@ class TesCocok(KasusCocok):
         self.manual({"ig": self.ig_link("kodeDua22")})
         self.tt((TT_A, POTONGAN))
         self.assertEqual([{"tt": LINK_TT}], [k["link"] for k in self.semua()[2:]])
+
+    def test_tagar_dan_ajakan_berbeda_tetap_satu_konten(self):
+        self.ig(("71", KODE_A, "Contoh caption uji: berapa tiga tambah empat? Simpan dulu!\n\n#reels #uji"))
+        self.tt((TT_A, "Contoh caption uji: berapa tiga tambah empat? Ikuti akun ini. #fyp #uji"))
+        self.assertEqual([{"ig": self.ig_link(), "tt": LINK_TT}], [k["link"] for k in self.semua()])
+
+    def test_yang_paling_mirip_dipilih(self):
+        self.manual({"ig": self.ig_link("kodeSatu1")}, caption="Contoh seri caption yang sama, bagian pertama")
+        tepat = self.manual({"ig": self.ig_link("kodeDua22")}, caption="Contoh seri caption yang sama, bagian kedua")
+        self.tt((TT_A, "Contoh seri caption yang sama, bagian kedua #fyp"))
+        self.assertEqual([tepat], [k["id"] for k in self.semua() if "tt" in k["link"]])
+        self.assertEqual(2, len(self.semua()))
 
     def test_satu_konten_tidak_dipakai_dua_postingan(self):
         self.ig(("71", KODE_A, CAPTION))

@@ -1,25 +1,28 @@
 """Video yang sama sering tayang di beberapa platform dengan caption yang sama. Modul ini mencari konten
 yang sudah ada untuk sebuah postingan, supaya tidak menjadi konten kedua."""
 
+import os.path
+import re
 from datetime import date, timedelta
 
 from .daftar_sumber import kunci_link
 from .hasil import TAYANG
 
 JARAK_HARI = 3  # selisih terbesar antara jadwal konten dan waktu terbit postingan
-MIN_AWALAN = 20  # caption yang lebih pendek dari ini terlalu umum untuk dicocokkan
-EKOR = " .…"  # tanda elipsis di ujung caption yang terpotong
+MIN_AWALAN = 25  # awalan sama yang lebih pendek dari ini terlalu umum untuk dianggap video yang sama
+POLA_TAGAR = re.compile(r"#\S+")  # tagar biasanya dibedakan per platform
 
 
 def _rapikan(teks: str | None) -> str:
-    """Spasi dan baris digabung, tanpa beda huruf besar/kecil, tanpa elipsis di ujung."""
-    return " ".join((teks or "").split()).rstrip(EKOR).casefold()
+    """Tanpa tagar, spasi dan baris digabung, tanpa beda huruf besar/kecil."""
+    return " ".join(POLA_TAGAR.sub(" ", teks or "").split()).casefold()
 
 
-def serupa(satu: str | None, lain: str | None) -> bool:
-    """Salah satu awalan dari yang lain (TikTok memotong caption)."""
-    pendek, panjang = sorted((_rapikan(satu), _rapikan(lain)), key=len)
-    return len(pendek) >= MIN_AWALAN and panjang.startswith(pendek)
+def kemiripan(satu: str | None, lain: str | None) -> int:
+    """Panjang awalan yang sama; 0 bila terlalu pendek. Ujung caption boleh berbeda, karena tim sering
+    menyesuaikan ajakan dan tagarnya per platform."""
+    panjang = len(os.path.commonprefix((_rapikan(satu), _rapikan(lain))))
+    return panjang if panjang >= MIN_AWALAN else 0
 
 
 def _calon(con, platform: str, tgl: date) -> list:
@@ -42,12 +45,19 @@ def _terisi(sumber, tayang: list) -> bool:
     return any(t["platform"] == sumber.platform and t["link"] and sumber.urai(t["link"]) for t in tayang)
 
 
-def _cocok(con, sumber, konten, caption: str) -> bool:
-    """False bila link platform ini sudah menunjuk postingan lain."""
+def _nilai(con, sumber, konten, caption: str) -> int:
+    """Kemiripan caption; 0 bila link platform ini sudah menunjuk postingan lain."""
     tayang = _tayang(con, konten["id"])
     if _terisi(sumber, tayang):
-        return False
-    return any(serupa(teks, caption) for teks in (konten["caption"], *(t["caption"] for t in tayang)))
+        return 0
+    return max(kemiripan(teks, caption) for teks in (konten["caption"], *(t["caption"] for t in tayang)))
+
+
+def _termirip(aktif: list[tuple[int, int]]) -> int | None:
+    """ID dari [(kemiripan, id)] yang paling mirip; None bila seri, karena tidak jelas yang mana."""
+    terbaik = max(nilai for nilai, _ in aktif)
+    pilihan = [nomor for nilai, nomor in aktif if nilai == terbaik]
+    return pilihan[0] if len(pilihan) == 1 else None
 
 
 def _pemegang(con, arsip: list[int], platform: str) -> list[int]:
@@ -75,8 +85,9 @@ def _dari_arsip(con, sumber, cocok: list, tgl: date) -> int | None:
 def cari(con, sumber, p) -> int | None:
     """ID konten tempat postingan ini ditautkan; None berarti dibuat konten baru."""
     tgl = p.terbit.date()
-    cocok = [k for k in _calon(con, sumber.platform, tgl) if _cocok(con, sumber, k, p.caption)]
-    aktif = [k["id"] for k in cocok if not k["arsip"]]
+    calon = [(_nilai(con, sumber, k, p.caption), k) for k in _calon(con, sumber.platform, tgl)]
+    cocok = [(nilai, k) for nilai, k in calon if nilai]
+    aktif = [(nilai, k["id"]) for nilai, k in cocok if not k["arsip"]]
     if aktif:
-        return aktif[0] if len(aktif) == 1 else None
-    return _dari_arsip(con, sumber, cocok, tgl) if cocok else None
+        return _termirip(aktif)
+    return _dari_arsip(con, sumber, [k for _, k in cocok], tgl) if cocok else None

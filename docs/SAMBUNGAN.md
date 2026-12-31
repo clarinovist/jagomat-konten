@@ -129,8 +129,7 @@ tercetak `Tersambung sebagai ...`. Sesudah itu tekan **Ambil sekarang**.
 - Token disimpan di `data/token-tiktok.json` (0600, tidak disalin ke R2). **Memutus:** hapus berkas itu (dan baris
   `KONTEN_TT_*` di `rahasia.env`).
 - Yang diambil: video publik, tayangan, suka, komentar, dibagikan, dan pengikut. Simpan dan lama tonton tidak tersedia,
-  jadi tetap diisi manual. Caption dari TikTok hanya 150 huruf pertama.
-- Di konten yang sudah ada jadwalnya, tempel link lengkap (`https://www.tiktok.com/@akun/video/...`). Link pendek
+  jadi tetap diisi manual.- Di konten yang sudah ada jadwalnya, tempel link lengkap (`https://www.tiktok.com/@akun/video/...`). Link pendek
   `vt.tiktok.com` atau `vm.tiktok.com` tidak dikenali, kecuali caption-nya cocok dan konten itu sudah tayang di platform lain.
 - Bila Sambungan menampilkan "Jawaban layanan tidak terbaca." padahal tersambung, ada video yang link-nya tidak dikenali
   sehingga tidak dicatat. Laporkan ke pengembang; video yang lain tetap masuk.
@@ -139,8 +138,8 @@ tercetak `Tersambung sebagai ...`. Sesudah itu tekan **Ambil sekarang**.
 ## Video yang sama di beberapa platform
 
 Postingan baru yang caption-nya sama dengan konten yang sudah tayang di platform lain (jadwalnya berselisih paling lama
-3 hari, minimal 20 huruf yang sama di awal) ditautkan di konten itu, bukan dibuat konten baru. Bila lebih dari satu
-konten aktif cocok, dibuat konten baru. Bila yang cocok hanya konten yang diarsipkan, dicari dulu konten aktif yang
+3 hari, minimal 25 huruf pertama sama) ditautkan di konten itu, bukan dibuat konten baru. Tagar diabaikan dan ujung caption
+boleh berbeda. Bila lebih dari satu konten aktif cocok, dipilih yang awalannya paling panjang; bila seri, dibuat konten baru. Bila yang cocok hanya konten yang diarsipkan, dicari dulu konten aktif yang
 sudah tayang dengan postingan yang sama di platform lain milik arsip itu: bila tepat satu dan platform barunya di sana
 belum terisi, ditautkan di konten aktif itu; bila sudah terisi atau ada lebih dari satu, dibuat konten baru; bila tidak
 ada, ditautkan di arsip dan tetap diarsipkan. Caption konten tidak diubah.
