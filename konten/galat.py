@@ -23,6 +23,7 @@ PESAN_LAYANAN = {
     "jawaban": "Jawaban layanan tidak terbaca.",
     "permintaan": "Layanan menolak permintaan.",
     "dalam": "Terjadi kesalahan di server saat mengambil data.",
+    "izin_tiktok": "Izin akun TikTok belum diberikan. Jalankan langkah izin di server.",
 }
 
 

@@ -65,7 +65,7 @@ kalau tidak, `Belum dinilai` bila semua platformnya sudah tayang; selain itu nul
 ## Aturan per fitur
 
 `/api/semua` memuat `aturan`, `aturan_diubah:{FITUR:{oleh,kapan}|null}`, `sambungan:{r2,instagram,tiktok,youtube,meta}` (boolean saja:
-true bila tersambung; tiktok selalu false; lihat bagian Sambungan), dan `penyimpanan:{terpakai_byte,jumlah}`. Hari = 0 (Senin) sampai 6 (Minggu). Nilai di bawah adalah bawaan.
+true bila tersambung; lihat bagian Sambungan), dan `penyimpanan:{terpakai_byte,jumlah}`. Hari = 0 (Senin) sampai 6 (Minggu). Nilai di bawah adalah bawaan.
 ```
 aturan:{
  home:{rentang:30 (7|14|30|90), target:{ig:null,tt:null,yt:null}, profil:{ig:"",tt:"",yt:""}, catat_hari:0},
@@ -133,7 +133,7 @@ dengan 400/401/403/404/409/413/429.
 | PATCH /api/akun/ID | hanya pemilik; {peran?,aktif?,sandi?} -> bentuk GET /api/akun; ganti sandi, peran, atau nonaktif mencabut semua sesi akun itu |
 
 | GET /api/sambungan | hanya pemilik lewat sesi -> {sambungan:{..}} (bagian Sambungan) |
-| POST /api/sambungan/NAMA/ambil | hanya pemilik lewat sesi; NAMA = r2, youtube, instagram, meta; 409 bila kuncinya belum terpasang -> bentuk GET /api/sambungan |
+| POST /api/sambungan/NAMA/ambil | hanya pemilik lewat sesi; NAMA = r2, youtube, instagram, tiktok, meta; 409 bila kuncinya belum terpasang -> bentuk GET /api/sambungan |
 | PATCH /api/aturan/FITUR | FITUR = home, jadwal, story, evaluasi, bank, iklan. Sebagian atau seluruh bentuk fitur itu |
 | DELETE /api/aturan/FITUR | kembali ke bawaan (bagian khusus pemilik hanya ikut kembali bila yang meminta pemilik) |
 
@@ -141,11 +141,12 @@ dengan 400/401/403/404/409/413/429.
 
 Kunci hanya dari environment, dibaca sekali saat server mulai; tidak ada jalur web untuk mengisi, membaca, atau menghapusnya.
 Variabel: `KONTEN_R2_ID_AKUN`, `KONTEN_R2_BUCKET` (bawaan jagomat-konten), `KONTEN_R2_ID_KUNCI`, `KONTEN_R2_RAHASIA`,
-`KONTEN_YT_KUNCI`, `KONTEN_YT_KANAL`, `KONTEN_IG_TOKEN`, `KONTEN_META_TOKEN`, `KONTEN_META_AKUN`.
+`KONTEN_YT_KUNCI`, `KONTEN_YT_KANAL`, `KONTEN_IG_TOKEN`, `KONTEN_TT_KUNCI`, `KONTEN_TT_RAHASIA`, `KONTEN_META_TOKEN`,
+`KONTEN_META_AKUN`.
 
 ```
-sambungan:{ r2|instagram|youtube|meta: {status, sedang:bool, identitas, berhasil:waktu|null, galat:""|teks, peringatan:""|teks},
-            tiktok:{status:"manual"} }
+sambungan:{ r2|instagram|tiktok|youtube|meta:
+              {status, sedang:bool, identitas, berhasil:waktu|null, galat:""|teks, peringatan:""|teks} }
 status = "belum" (kosong) | "tidak_lengkap" (sebagian atau bentuk salah) | "menunggu" (belum ada panggilan berhasil sejak server mulai)
          | "tersambung" | "ditolak"
 r2 juga: salinan:{tersalin,total,cadangan:"YYYY-MM-DD"|null};  meta juga: iklan:{biaya,tayangan,jangkauan,klik}|null, mata_uang
@@ -157,18 +158,43 @@ Tarikan: satu utas latar tiap 6 jam (pertama beberapa detik sesudah server mulai
 "Ambil sekarang" menunggu maksimal 20 detik, sisanya diteruskan di belakang (`sedang` true). Host tetap di kode, hanya HTTPS,
 tanpa mengikuti pengalihan, dengan batas waktu dan ukuran jawaban.
 
-- **Sasaran insight:** konten tidak diarsipkan, status `Sudah tayang`, link cocok, `tgl` dalam 90 hari (YouTube: semua umur).
+- **Sasaran insight:** konten tidak diarsipkan, status `Sudah tayang`, link cocok, `tgl` dalam 90 hari (YouTube dan TikTok:
+  semua umur).
 - **Penggabungan:** hanya angka yang didapat yang menimpa nilai terakhir; kosong tidak menimpa, dan 0 tidak menimpa angka > 0.
   Kolom manual (yt tonton dan subs, ig story ketuk) tetap. Berlaku juga untuk pengikut.
 - **YouTube:** view, like, komen, dan followers yt (dibulatkan YouTube). Video publik di daftar unggahan kanal yang belum
   ditautkan di konten mana pun (termasuk draf dan arsip) dibuat menjadi konten `soal` berstatus `Sudah tayang`, bertanggal
   terbit WIB, dengan catatan "Diambil otomatis dari YouTube.". Selama catatan itu tidak diubah, konten tersebut diarsipkan
-  begitu video yang sama ditautkan di konten lain yang sudah tayang. Yang diarsipkan tidak dibuat ulang.
+  begitu video yang sama ditautkan di konten lain yang sudah tayang (lihat **Salinan otomatis**). Yang diarsipkan tidak
+  dibuat ulang.
 - **Postingan Instagram:** Reels menjadi `reels`, foto dan carousel menjadi `feed`, 90 hari terakhir, dengan caption asli dan judul
   dari baris pertamanya. Aturan link, arsip, dan salinannya sama dengan YouTube; catatannya "Diambil otomatis dari Instagram.".
 - **Instagram:** reach, view, like, komen, simpan, bagi, followers ig, story view dan balas untuk hari ini. Metrik yang ditolak
   dilewati satu per satu. Token berawalan `EAA` (login terpadu) memakai `graph.facebook.com` dan tidak diperpanjang. Token lain diperpanjang bila lebih dari 7 hari; hasilnya di `data/token-instagram.json` (0600) bersama SHA-256
   token env asalnya, dan diabaikan bila token env diganti.
+- **TikTok:** izin akun diberikan lewat `kelola.py tiktok` (state acak, ketiga scope wajib). Token di
+  `data/token-tiktok.json` (0600, tidak disalin ke R2) bersama SHA-256 client key; client key diganti = dianggap belum ada izin.
+  Token akses dipakai bila masih berlaku lebih dari 5 menit; kalau tidak, disegarkan dan **disimpan dulu** sebelum dipakai.
+  Tanpa izin, `galat` = "Izin akun TikTok belum diberikan..." dan status tetap `menunggu`. Sisa izin 14 hari atau kurang
+  memberi `peringatan` berisi tanggal habisnya (WIB). Diambil: followers tt, semua video publik (20 per halaman, maks 50
+  halaman; halaman pertama gagal = tarikan gagal, halaman berikutnya gagal = yang sudah didapat dicatat), lalu view, like,
+  komen, bagi untuk semua umur. Simpan tetap manual. Video menjadi `reels`, foto geser menjadi `feed`; catatannya
+  "Diambil otomatis dari TikTok.". Link yang dikenali hanya `tiktok.com/@akun/(video|photo)/ID`; link tidak pernah dipanggil.
+  Video ber-ID dan waktu sah yang `share_url`-nya tidak terbaca tidak dicatat sebagai konten; sisanya tetap dicatat dan
+  `galat` = "Jawaban layanan tidak terbaca." (galat halaman didahulukan).
+  Tarikan berkala menjalankan TikTok sesudah Instagram.
+- **Penggabungan caption** (Instagram dan TikTok, bukan video `soal`): postingan yang belum ditautkan di mana pun dicocokkan
+  ke konten ber-`tgl` dalam 3 hari dari waktu terbit, sudah `Sudah tayang` berlink di platform lain, dan link platform ini
+  kosong atau tidak terurai. Caption umum atau khusus, spasi digabung, tanpa beda huruf besar/kecil, tanpa elipsis di ujung:
+  salah satu awalan dari yang lain dan yang pendek minimal 20 huruf (caption kosong tidak pernah cocok). Tepat satu konten
+  aktif cocok = ditautkan di situ; lebih dari satu = konten baru. Tidak ada yang aktif tetapi ada arsip: dicari konten aktif
+  yang `Sudah tayang` dengan postingan platform lain milik arsip itu (dibandingkan lewat ID hasil urai link, bukan teksnya).
+  Tepat satu pemegang dan link platform ini di sana kosong atau tidak terurai = ditautkan ke pemegang itu, apa pun
+  caption-nya; platform ini di sana sudah terisi, atau pemegangnya lebih dari satu = konten baru; tidak ada pemegang =
+  ditautkan ke arsip (`tgl` terdekat, lalu id terkecil) dan tetap diarsipkan. Yang berubah hanya status dan link platform itu.
+- **Salinan otomatis:** salinan yang juga memuat link platform lain hanya diarsipkan bila link itu pun sudah `Sudah tayang`
+  di konten tujuan yang sama. Kalau belum, baris tayang dan insight platform yang pindah dihapus dari salinan; sisanya tetap.
+  Bila konten tujuannya buatan tim, salinan otomatis dari platform mana pun yang memuat postingan itu ikut mengalah.
 - **Meta:** hanya GET; hasil akun iklan 30 hari terakhir. Tanpa tayangan atau biaya = `iklan:null`.
 - **R2:** `berkas/<kunci>` (disk tetap utama dan tidak pernah dihapus karena R2; berkas yang hilang di disk diambil dari R2),
   `db/konten-YYYY-MM-DD.db` (30 terakhir), `uji/<acak>` sesaat untuk menguji. Objek berkas dihapus hanya bila dashboard
@@ -218,7 +244,7 @@ Status kampanye tahap ini: `Menunggu dana` -> `Dana disetujui` (dan kembali). `J
 
 ## Menjalankan
 
-`python3 kelola.py siapkan|akun NAMA --peran pemilik|sandi NAMA|token NAMA|impor benih/planner.json`,
+`python3 kelola.py siapkan|akun NAMA --peran pemilik|sandi NAMA|token NAMA|impor benih/planner.json|tiktok`,
 `python3 server.py` (127.0.0.1:8790; KONTEN_DATA, KONTEN_PORT, KONTEN_HOST, KONTEN_HTTPS, KONTEN_MAKS_GAMBAR_MB,
 KONTEN_MAKS_VIDEO_MB, dan variabel Sambungan),
 `sudo bash scripts/isi-kunci.sh [berkas]` di server.

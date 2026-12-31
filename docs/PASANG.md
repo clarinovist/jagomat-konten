@@ -42,6 +42,8 @@ docker exec jagomat-konten python3 -c "import sqlite3; sqlite3.connect('/data/ko
 
 Pindahkan `data/cadangan.db` dan `data/berkas/` ke luar server, lalu hapus `data/cadangan.db`.
 `data/token-instagram.json` tidak perlu dicadangkan (rahasia, dan dibuat lagi dari `rahasia.env`).
+`data/token-tiktok.json` juga tidak perlu (rahasia); bila hilang, beri izin lagi dengan
+`sudo docker compose exec konten python3 kelola.py tiktok`.
 
 Bila R2 sudah tersambung, ini berjalan sendiri: tiap berkas disalin ke `berkas/<kunci>` segera sesudah diunggah, dan
 basis data disalin tiap hari ke `db/konten-YYYY-MM-DD.db` (30 terakhir disimpan). Selagi R2 belum tersambung, cadangan

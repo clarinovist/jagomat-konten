@@ -5,13 +5,12 @@ from datetime import datetime
 from urllib.parse import urlsplit
 
 from . import waktu
-from .konteks_sambungan import nama_publik
-from .salinan_otomatis import Postingan, Sumber
+from .konteks_sambungan import caption_publik, nama_publik
+from .sumber import Postingan, Sumber
 
 POLA_KODE = re.compile(r"[A-Za-z0-9_-]{5,64}")
 PENANDA = "Diambil otomatis dari Instagram."
 TANPA_JUDUL = "Postingan Instagram"
-CAPTION_MAKS = 5000
 
 
 def kode_media(link: str) -> str | None:
@@ -44,13 +43,6 @@ def waktu_wib(nilai) -> datetime | None:
         return None
 
 
-def _caption(nilai) -> str:
-    """Baris baru dipertahankan; huruf kendali lain dibuang."""
-    if not isinstance(nilai, str):
-        return ""
-    return "".join(c for c in nilai if c == "\n" or c.isprintable()).strip()[:CAPTION_MAKS]
-
-
 def _reels(butir: dict) -> bool:
     jenis = butir.get("media_product_type")
     return jenis == "REELS" if jenis else butir.get("media_type") == "VIDEO"
@@ -61,7 +53,7 @@ def postingan(butir: dict) -> Postingan | None:
     kode, terbit = kode_butir(butir), waktu_wib(butir.get("timestamp"))
     if not kode or not terbit or terbit > waktu.sekarang():
         return None
-    caption, reels = _caption(butir.get("caption")), _reels(butir)
+    caption, reels = caption_publik(butir.get("caption")), _reels(butir)
     return Postingan(
         kode=kode, terbit=terbit, bentuk="reels" if reels else "feed",
         judul=nama_publik(caption.split("\n")[0]) or TANPA_JUDUL, caption=caption,

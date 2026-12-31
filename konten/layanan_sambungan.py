@@ -5,7 +5,7 @@ import sys
 import threading
 import traceback
 
-from . import db, sambung_instagram, sambung_meta, sambung_r2, sambung_youtube
+from . import db, sambung_instagram, sambung_meta, sambung_r2, sambung_tiktok, sambung_youtube
 from . import sambungan_status, sambungan_tampil
 from .galat import Galat, GalatLayanan
 from .kunci_env import ADA
@@ -14,6 +14,7 @@ from .kunci_env import ADA
 TARIKAN = {
     "youtube": sambung_youtube.ambil,
     "instagram": sambung_instagram.ambil,
+    "tiktok": sambung_tiktok.ambil,  # sesudah Instagram, yang caption-nya utuh
     "meta": sambung_meta.ambil,
     "r2": sambung_r2.ambil,
 }

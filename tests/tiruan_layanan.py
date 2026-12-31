@@ -1,4 +1,7 @@
-"""Jawaban tiruan YouTube, Instagram, dan Meta dengan bentuk seperti dokumentasinya."""
+"""Jawaban tiruan YouTube, Instagram, TikTok, dan Meta dengan bentuk seperti dokumentasinya."""
+
+import json
+import time
 
 from konten import waktu
 
@@ -8,6 +11,13 @@ META = "graph.facebook.com"
 VIDEO = "vidUJI00001"
 UNGGAHAN = "UU" + "a" * 22
 KODE_IG = "KODEuji001"
+TT = "open.tiktokapis.com"
+TT_TOKEN = "/v2/oauth/token/"
+TT_AKUN = "/v2/user/info/?fields=display_name,follower_count"
+TT_DAFTAR = ("/v2/video/list/?fields=id,create_time,title,video_description,share_url,"
+             "view_count,like_count,comment_count,share_count")
+VIDEO_TT = "7400000000000000001"
+TT_OK = {"code": "ok", "message": ""}
 
 
 def pasang_youtube(tiruan, angka=None, pelanggan="1230") -> None:
@@ -81,7 +91,30 @@ def pasang_meta(tiruan, baris=None) -> None:
     tiruan.pasang(META, "/v27.0/act_1234567/insights", {"data": baris})
 
 
+def butir_tiktok(nomor: str = VIDEO_TT, hari: float = 0, caption: str = "Video uji TikTok", jenis="video",
+                 view: int = 1200) -> dict:
+    """hari = berapa hari yang lalu terbitnya."""
+    return {"id": nomor, "create_time": int(time.time() - hari * 86400), "title": caption,
+            "video_description": caption, "view_count": view, "like_count": 50, "comment_count": 6,
+            "share_count": 7, "share_url": f"https://www.tiktok.com/@akuntt/{jenis}/{nomor}?utm_source=x"}
+
+
+def pasang_tiktok(tiruan, *halaman: list, pengikut=654) -> None:
+    """Tiap halaman = daftar butir_tiktok; penandanya int yang mengecil, seperti cursor TikTok."""
+    halaman = halaman or ([butir_tiktok()],)
+    akun = {"display_name": "Akun TikTok Uji", "follower_count": pengikut}
+    tiruan.pasang(TT, TT_AKUN, {"data": {"user": akun}, "error": TT_OK})
+
+    def daftar(panggilan):
+        nomor = 1000 - json.loads(panggilan.badan).get("cursor", 1000)
+        data = {"videos": halaman[nomor], "cursor": 999 - nomor, "has_more": nomor + 1 < len(halaman)}
+        return {"data": data, "error": TT_OK}
+
+    tiruan.pasang(TT, TT_DAFTAR, daftar)
+
+
 def pasang_semua(tiruan) -> None:
     pasang_youtube(tiruan)
     pasang_instagram(tiruan)
+    pasang_tiktok(tiruan)
     pasang_meta(tiruan)

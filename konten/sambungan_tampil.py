@@ -6,7 +6,10 @@ from .galat import PESAN_LAYANAN
 from .kunci_env import KOSONG, TIDAK_LENGKAP
 
 URUTAN = ("r2", "instagram", "tiktok", "youtube", "meta")
-MANUAL = "tiktok"
+PERINGATAN = {
+    "token_habis": "Token habis tanggal {}. Buat token baru lalu pasang di server.",
+    "izin_habis": "Izin TikTok habis tanggal {}. Jalankan ulang langkah izin di server.",
+}
 BULAN = ("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus",
          "September", "Oktober", "November", "Desember")
 
@@ -22,11 +25,10 @@ def status(isian, baris: dict) -> str:
 
 def _peringatan(kode: str) -> str:
     jenis, _, tanggal = kode.partition(":")
-    if jenis != "token_habis":
+    if jenis not in PERINGATAN:
         return ""
     hari = date.fromisoformat(tanggal)
-    return (f"Token habis tanggal {hari.day} {BULAN[hari.month - 1]} {hari.year}. "
-            "Buat token baru lalu pasang di server.")
+    return PERINGATAN[jenis].format(f"{hari.day} {BULAN[hari.month - 1]} {hari.year}")
 
 
 def _khusus(nama: str, data: dict) -> dict:
@@ -38,8 +40,6 @@ def _khusus(nama: str, data: dict) -> dict:
 
 
 def satu(nama: str, isian, baris: dict, sedang: bool) -> dict:
-    if nama == MANUAL:
-        return {"status": "manual"}
     keadaan = status(isian, baris)
     ada = keadaan not in ("belum", "tidak_lengkap")
     dasar = {

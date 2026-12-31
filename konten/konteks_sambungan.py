@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 IDENTITAS_MAKS = 100
+CAPTION_MAKS = 5000
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,13 @@ def nama_publik(nilai) -> str:
     if not isinstance(nilai, str):
         return ""
     return "".join(c for c in nilai if c.isprintable()).strip()[:IDENTITAS_MAKS]
+
+
+def caption_publik(nilai) -> str:
+    """Caption dari luar: baris baru dipertahankan, huruf kendali lain dibuang."""
+    if not isinstance(nilai, str):
+        return ""
+    return "".join(c for c in nilai if c == "\n" or c.isprintable()).strip()[:CAPTION_MAKS]
 
 
 def bilangan(nilai) -> int | None:

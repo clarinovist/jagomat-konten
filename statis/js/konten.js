@@ -111,10 +111,9 @@ function kartuStatus(c, k) {
     ${tautan}${semua}${lepas}</section>`;
 }
 
-const SUMBER_OTOMATIS = { ig: 'instagram', yt: 'youtube' };
+const SUMBER_OTOMATIS = { ig: 'instagram', tt: 'tiktok', yt: 'youtube' };
 
 function ketOtomatis(k) {
-  if (!SUMBER_OTOMATIS[k]) return 'Angka TikTok diisi manual.';
   return data().sambungan?.[SUMBER_OTOMATIS[k]]
     ? 'Angka dari API terisi sendiri bila link tayang sudah ditempel.'
     : 'Nanti terisi otomatis setelah API tersambung.';

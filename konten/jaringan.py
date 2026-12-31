@@ -10,7 +10,8 @@ from urllib.parse import quote
 
 from .galat import GalatLayanan
 
-HOST_TETAP = frozenset(("graph.instagram.com", "graph.facebook.com", "youtube.googleapis.com"))
+HOST_TETAP = frozenset(("graph.instagram.com", "graph.facebook.com", "youtube.googleapis.com",
+                        "open.tiktokapis.com"))
 POLA_HOST_R2 = re.compile(r"[0-9a-f]{32}\.r2\.cloudflarestorage\.com")
 TIMEOUT_DETIK = 20
 TOTAL_DETIK = 60

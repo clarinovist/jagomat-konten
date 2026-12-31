@@ -26,8 +26,8 @@ milik root, terpisah dari `.env`. Sesudah itu buka Pengaturan > Sambungan, lalu 
 | Kunci ditolak, perlu diperiksa | Layanan menolak kunci atau izinnya kurang |
 
 **Memutus:** hapus baris layanan itu (`sudo nano /opt/konten/rahasia.env`), jalankan `sudo docker compose up -d`,
-lalu cabut kuncinya di situs layanan. Untuk Instagram, hapus juga `data/token-instagram.json`. Angka yang sudah
-terambil tetap ada.
+lalu cabut kuncinya di situs layanan. Untuk Instagram, hapus juga `data/token-instagram.json`; untuk TikTok,
+`data/token-tiktok.json`. Angka yang sudah terambil tetap ada.
 
 ## Cloudflare R2
 
@@ -97,4 +97,53 @@ Meta Pixel. Halaman Sambungan hanya memuat tautannya. ID Pixel bukan rahasia, te
 
 ## TikTok
 
-Tidak disambungkan: TikTok mensyaratkan aplikasi yang lolos tinjauan mereka. Angkanya diisi manual.
+Variabel: `KONTEN_TT_KUNCI` (client key), `KONTEN_TT_RAHASIA` (client secret). Hanya membaca, lewat mode **Sandbox**
+sehingga aplikasinya tidak perlu ditinjau TikTok.
+
+Menyiapkan aplikasi di [developers.tiktok.com](https://developers.tiktok.com/):
+
+1. Buat aplikasi jenis **Other**, lalu **Create Sandbox**.
+2. Di dalam Sandbox, tambahkan produk **Login Kit** dengan **Redirect URI** `https://konten.jagomat.id/` (harus sama
+   persis, termasuk garis miring di ujung).
+3. Scopes: `user.info.basic`, `user.info.stats`, `video.list`.
+4. Tekan **Apply changes**.
+5. Di **Target users**, tambahkan akun TikTok yang mau disambungkan.
+6. Jangan tekan **Submit for review**.
+
+Client key dan secret **Sandbox** berbeda dari yang di Production. Pakai yang Sandbox.
+
+Memasang, sesudah `isi-kunci.sh` disalin ke server seperti di atas:
+
+```
+ssh -t biznet-sekolahdesain "sudo bash isi-kunci.sh"                                          # pilih tiktok
+ssh -t biznet-sekolahdesain "cd /opt/konten && sudo docker compose up -d"
+ssh -t biznet-sekolahdesain "cd /opt/konten && sudo docker compose exec konten python3 kelola.py tiktok"
+```
+
+Langkah terakhir menampilkan alamat izin. Buka di browser, masuk dengan akun TikTok tadi, setujui ketiga izin, lalu
+salin seluruh alamat halaman `konten.jagomat.id` yang muncul dan tempel di terminal (tidak tampil). Kalau berhasil,
+tercetak `Tersambung sebagai ...`. Sesudah itu tekan **Ambil sekarang**.
+
+- Izin berlaku 180 hari. Mulai 14 hari sebelum habis, halaman Sambungan menampilkan peringatan berisi tanggalnya;
+  jalankan lagi perintah `kelola.py tiktok`. Bila client key diganti, izinnya juga harus diberikan ulang.
+- Token disimpan di `data/token-tiktok.json` (0600, tidak disalin ke R2). **Memutus:** hapus berkas itu (dan baris
+  `KONTEN_TT_*` di `rahasia.env`).
+- Yang diambil: video publik, tayangan, suka, komentar, dibagikan, dan pengikut. Simpan dan lama tonton tidak tersedia,
+  jadi tetap diisi manual. Caption dari TikTok hanya 150 huruf pertama.
+- Di konten yang sudah ada jadwalnya, tempel link lengkap (`https://www.tiktok.com/@akun/video/...`). Link pendek
+  `vt.tiktok.com` atau `vm.tiktok.com` tidak dikenali, kecuali caption-nya cocok dan konten itu sudah tayang di platform lain.
+- Bila Sambungan menampilkan "Jawaban layanan tidak terbaca." padahal tersambung, ada video yang link-nya tidak dikenali
+  sehingga tidak dicatat. Laporkan ke pengembang; video yang lain tetap masuk.
+- Sandbox dibuat untuk uji coba, jadi TikTok sewaktu-waktu bisa membatasinya.
+
+## Video yang sama di beberapa platform
+
+Postingan baru yang caption-nya sama dengan konten yang sudah tayang di platform lain (jadwalnya berselisih paling lama
+3 hari, minimal 20 huruf yang sama di awal) ditautkan di konten itu, bukan dibuat konten baru. Bila lebih dari satu
+konten aktif cocok, dibuat konten baru. Bila yang cocok hanya konten yang diarsipkan, dicari dulu konten aktif yang
+sudah tayang dengan postingan yang sama di platform lain milik arsip itu: bila tepat satu dan platform barunya di sana
+belum terisi, ditautkan di konten aktif itu; bila sudah terisi atau ada lebih dari satu, dibuat konten baru; bila tidak
+ada, ditautkan di arsip dan tetap diarsipkan. Caption konten tidak diubah.
+
+Bila salinan otomatis memuat dua platform lalu tim menautkan salah satunya di konten sendiri, hanya platform itu yang
+dilepas dari salinan (beserta angkanya di salinan). Salinannya diarsipkan setelah semua link-nya ada di konten tim.

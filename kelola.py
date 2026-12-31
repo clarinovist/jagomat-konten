@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Perintah pengelolaan: siapkan, akun, sandi, token, impor."""
+"""Perintah pengelolaan: siapkan, akun, sandi, token, impor, tiktok."""
 
 import argparse
 import getpass
@@ -7,8 +7,9 @@ import os
 import sqlite3
 import sys
 
-from konten import auth, db, impor, layanan_akun, skema
+from konten import auth, db, impor, izin_tiktok, kunci_env, layanan_akun, skema
 from konten.galat import Galat
+from konten.jaringan import Jaringan
 from konten.konfig import dari_env
 from konten.penyimpanan import PenyimpananLokal
 from konten.sandi import periksa_sandi_baru
@@ -60,6 +61,12 @@ def _impor(konfig, con, opsi) -> int:
     return 0
 
 
+def _tiktok(konfig, con, opsi) -> int:
+    isian = kunci_env.dari_env(opsi.env)["tiktok"]
+    izin_tiktok.jalankan(konfig.data, isian, opsi.jaringan)
+    return 0
+
+
 def pengurai() -> argparse.ArgumentParser:
     utama = argparse.ArgumentParser(prog="kelola.py", description="Kelola dashboard konten.")
     sub = utama.add_subparsers(dest="perintah", required=True)
@@ -75,13 +82,16 @@ def pengurai() -> argparse.ArgumentParser:
     isi = sub.add_parser("impor", help="impor benih planner")
     isi.add_argument("berkas")
     isi.set_defaults(jalankan=_impor)
+    sub.add_parser("tiktok", help="beri izin akun TikTok").set_defaults(jalankan=_tiktok)
     return utama
 
 
-def main(argumen=None, env=None) -> int:
-    opsi = pengurai().parse_args(argumen)
+def main(argumen=None, env=None, jaringan=None) -> int:
+    env = os.environ if env is None else env
+    dibaca = pengurai().parse_args(argumen)
+    opsi = argparse.Namespace(**vars(dibaca), env=env, jaringan=jaringan or Jaringan())
     try:
-        konfig = dari_env(os.environ if env is None else env)
+        konfig = dari_env(env)
         skema.siapkan(konfig)
         with db.sambungan(konfig.jalur_db) as con:
             return opsi.jalankan(konfig, con, opsi)

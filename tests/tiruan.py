@@ -3,9 +3,11 @@
 import hashlib
 import json
 import threading
+import time
 from dataclasses import dataclass
 
 from bantu import KasusServer
+from konten import token_tiktok
 from konten.galat import GalatLayanan
 from konten.jaringan import Jawaban
 from konten.kunci_env import dari_env
@@ -16,7 +18,11 @@ RAHASIA = {
     "KONTEN_YT_KUNCI": "kunciYT-UJI-palsu-00000000",
     "KONTEN_IG_TOKEN": "tokenIG-UJI-palsu-000000000",
     "KONTEN_META_TOKEN": "tokenMeta-UJI-palsu-0000000",
+    "KONTEN_TT_KUNCI": "kunciTTujiPalsu000000",
+    "KONTEN_TT_RAHASIA": "rahasiaTT-UJI-palsu-000000",
 }
+# Bentuk token TikTok memuat "!" dan "*".
+TOKEN_TT = {"akses": "act.UJI-palsu-akses!0001*va", "segar": "rft.UJI-palsu-segar!0001*va"}
 ENV = {
     **RAHASIA,
     "KONTEN_R2_ID_AKUN": "0123456789abcdef" * 2,
@@ -32,6 +38,7 @@ class Panggilan:
     jalur: str
     query: dict
     header: dict
+    badan: bytes = b""
 
 
 class R2Tiruan:
@@ -100,7 +107,8 @@ class Tiruan:
         return [p for p in self.panggilan if p.host.endswith(host)]
 
     def minta(self, metode, host, jalur, *, query=(), header=None, badan=None, ke=None, **_):
-        panggilan = Panggilan(metode, host, jalur, dict(query), dict(header or {}))
+        panggilan = Panggilan(metode, host, jalur, dict(query), dict(header or {}),
+                              badan if isinstance(badan, bytes) else b"")
         with self._kunci:
             self.panggilan.append(panggilan)
         if host.endswith(".r2.cloudflarestorage.com"):
@@ -125,6 +133,14 @@ class KasusSambungan(KasusServer):
 
     def status(self, klien, nama: str) -> dict:
         return self.ok(klien, "GET", "/api/sambungan")["sambungan"][nama]
+
+    def izinkan_tiktok(self, akses_sisa: int = 3600, segar_sisa: int = 180 * 86400,
+                       kunci: str = ENV["KONTEN_TT_KUNCI"]) -> None:
+        """Berkas token seperti sesudah `kelola.py tiktok`; sisa umur dalam detik."""
+        kini = int(time.time())
+        token = token_tiktok.Token(token_tiktok.asal(kunci), TOKEN_TT["akses"], kini + akses_sisa,
+                                   TOKEN_TT["segar"], kini + segar_sisa)
+        token_tiktok.simpan(self.konfig.data, token)
 
     def ambil(self, klien, nama: str) -> dict:
         return self.ok(klien, "POST", f"/api/sambungan/{nama}/ambil")["sambungan"][nama]

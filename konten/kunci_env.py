@@ -37,6 +37,13 @@ class KunciInstagram(_Tersamar):
 
 
 @dataclass(frozen=True, repr=False)
+class KunciTiktok(_Tersamar):
+    """Client key dan secret aplikasi; izin akunnya disimpan terpisah (token_tiktok)."""
+    kunci: str
+    rahasia: str
+
+
+@dataclass(frozen=True, repr=False)
 class KunciMeta(_Tersamar):
     token: str
     akun: str
@@ -62,6 +69,10 @@ SPEK = {
     }),
     "instagram": (KunciInstagram, {
         "token": ("KONTEN_IG_TOKEN", HURUF_TOKEN + "{20,1000}", ""),
+    }),
+    "tiktok": (KunciTiktok, {
+        "kunci": ("KONTEN_TT_KUNCI", r"[A-Za-z0-9]{8,64}", ""),
+        "rahasia": ("KONTEN_TT_RAHASIA", HURUF_TOKEN + "{16,200}", ""),
     }),
     "meta": (KunciMeta, {
         "token": ("KONTEN_META_TOKEN", HURUF_TOKEN + "{20,1000}", ""),

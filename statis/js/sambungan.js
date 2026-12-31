@@ -10,18 +10,18 @@ const SEGAR_MS = 30000;
 const PANTAU_MS = 4000;
 const LAYANAN = [
   ['r2', 'Cloudflare R2', 'Menyimpan salinan berkas dan data'], ['instagram', 'Instagram', 'Mengambil insight dan followers'],
-  ['tiktok', 'TikTok', 'Mengambil tayangan video'], ['youtube', 'YouTube', 'Mengambil tayangan, suka, komentar, dan subscriber'],
+  ['tiktok', 'TikTok', 'Mengambil video, tayangan, suka, komentar, dibagikan, dan pengikut'],
+  ['youtube', 'YouTube', 'Mengambil tayangan, suka, komentar, dan subscriber'],
   ['meta', 'Meta Ads', 'Mengambil hasil iklan, hanya membaca'],
 ];
 const TANDA = {
   belum: ['', 'Belum tersambung'], tidak_lengkap: ['Draf', 'Kunci belum lengkap'],
   menunggu: ['Terjadwal', 'Menunggu diuji'], tersambung: ['Sudah', 'Tersambung'],
-  ditolak: ['Draf', 'Kunci ditolak, perlu diperiksa'], manual: ['', 'Dicatat manual'],
+  ditolak: ['Draf', 'Kunci ditolak, perlu diperiksa'],
 };
 const BISA_AMBIL = ['menunggu', 'tersambung', 'ditolak'];
 // Pixel berjalan di jagomat.id, jadi ID-nya disimpan di sana; di sini hanya tautan, tanpa menebak statusnya.
 const URL_PIXEL = 'https://jagomat.id/admin/sakelar#pixel-iklan';
-const ALASAN_TIKTOK = 'TikTok butuh aplikasi yang lolos tinjauan TikTok, jadi angkanya diisi manual.';
 
 let sedangMemuat = false;
 let jedaPantau = 0;
@@ -68,7 +68,6 @@ function ringkasR2({ salinan }) {
 }
 
 function rincian(kunci, s) {
-  if (s.status === 'manual') return `<small>${ALASAN_TIKTOK}</small>`;
   const terakhir = s.berhasil ? `Terakhir berhasil ${waktu(s.berhasil)}` : '';
   const ket = [s.identitas, terakhir].filter(Boolean).map(esc).join('. ');
   const pesan = [s.galat, s.peringatan].filter(Boolean).map((p) => `<p class="pesan-galat">${esc(p)}</p>`).join('');

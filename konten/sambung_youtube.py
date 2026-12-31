@@ -1,7 +1,7 @@
 """YouTube: pengikut, video kanal sebagai konten, serta tayangan, suka, dan komentarnya.
 tonton dan subs perlu OAuth, jadi tetap diisi manual."""
 
-from . import api_youtube, db, layanan_insight, salinan_otomatis, sasaran
+from . import api_youtube, arsip_salinan, db, layanan_insight, salinan_otomatis, sasaran
 from .konteks_sambungan import Konteks, Tarikan, bilangan, nama_publik
 from .video_youtube import SUMBER, id_video, postingan
 
@@ -36,7 +36,7 @@ def _video(k: Konteks, kunci, daftar_unggahan) -> str:
     milik_kanal = set(unggahan)
     calon = (postingan(b) for b in daftar if b.get("id") in milik_kanal)
     salinan_otomatis.catat_baru(k.jalur_db, SUMBER, [p for p in calon if p])
-    salinan_otomatis.arsipkan(k.jalur_db, SUMBER)
+    arsip_salinan.arsipkan(k.jalur_db, SUMBER)
     _catat_angka(k, daftar)
     return galat_video or galat_daftar
 

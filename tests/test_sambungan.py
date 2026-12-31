@@ -6,11 +6,10 @@ import threading
 import unittest
 
 from bantu import PNG
-from tiruan import ENV, RAHASIA, KasusSambungan
-from tiruan_layanan import META, YT, pasang_semua
+from tiruan import ENV, RAHASIA, TOKEN_TT, KasusSambungan
+from tiruan_layanan import META, TT, TT_AKUN, YT, pasang_semua
 
-LAYANAN = ("r2", "youtube", "instagram", "meta")
-SEMUA = (*LAYANAN, "tiktok")
+LAYANAN = ("r2", "youtube", "instagram", "tiktok", "meta")
 
 
 class TesIzin(KasusSambungan):
@@ -22,13 +21,13 @@ class TesIzin(KasusSambungan):
             for nama in LAYANAN:
                 self.gagal(status, klien, "POST", f"/api/sambungan/{nama}/ambil")
         self.assertEqual([], self.tiruan.panggilan)
-        self.assertEqual(set(SEMUA), set(self.ok(bos, "GET", "/api/sambungan")["sambungan"]))
+        self.assertEqual(set(LAYANAN), set(self.ok(bos, "GET", "/api/sambungan")["sambungan"]))
 
     def test_tidak_ada_jalur_memasang_atau_memutus(self):
         bos = self.pemilik()
         for metode in ("PUT", "DELETE", "POST"):
             self.gagal(404, bos, metode, "/api/sambungan/youtube")
-        self.gagal(404, bos, "POST", "/api/sambungan/tiktok/ambil")
+        self.gagal(404, bos, "POST", "/api/sambungan/threads/ambil")
 
     def test_ambil_tanpa_header_csrf_ditolak(self):
         bos = self.pemilik()
@@ -39,9 +38,10 @@ class TesIzin(KasusSambungan):
 class TesStatus(KasusSambungan):
     def test_menunggu_lalu_tersambung_hanya_sesudah_berhasil(self):
         pasang_semua(self.tiruan)
+        self.izinkan_tiktok()
         bos, sari = self.pemilik(), self.tim()
         self.assertEqual("menunggu", self.status(bos, "youtube")["status"])
-        self.assertEqual("manual", self.status(bos, "tiktok")["status"])
+        self.assertEqual("menunggu", self.status(bos, "tiktok")["status"])
         self.assertFalse(any(self.ok(bos, "GET", "/api/semua")["sambungan"].values()))
         for nama in LAYANAN:
             hasil = self.ambil(bos, nama)
@@ -49,7 +49,7 @@ class TesStatus(KasusSambungan):
             self.assertTrue(hasil["berhasil"])
         for klien in (bos, sari, self.token()):
             sambungan = self.ok(klien, "GET", "/api/semua")["sambungan"]
-            self.assertEqual({**dict.fromkeys(LAYANAN, True), "tiktok": False}, sambungan)
+            self.assertEqual(dict.fromkeys(LAYANAN, True), sambungan)
 
     def test_ditolak(self):
         self.tiruan.pasang(YT, "/youtube/v3/channels",
@@ -109,12 +109,14 @@ class TesStatus(KasusSambungan):
 
     def test_selain_pemilik_hanya_boolean(self):
         pasang_semua(self.tiruan)
+        self.izinkan_tiktok()
         bos = self.pemilik()
         for nama in LAYANAN:
             self.ambil(bos, nama)
         for klien in (self.tim(), self.token()):
             isi = klien.minta("GET", "/api/semua").isi
-            for publik in (b"Kanal Uji", b"akunuji", b"Akun Iklan Uji", b"jagomat-konten", b"15000.5"):
+            for publik in (b"Kanal Uji", b"akunuji", b"Akun TikTok Uji", b"Akun Iklan Uji",
+                           b"jagomat-konten", b"15000.5"):
                 self.assertNotIn(publik, isi)
 
 
@@ -126,7 +128,7 @@ class TesBelumDipasang(KasusSambungan):
         bos = self.pemilik()
         semua = self.ok(bos, "GET", "/api/sambungan")["sambungan"]
         self.assertEqual({"r2": "belum", "meta": "belum", "youtube": "tidak_lengkap",
-                          "instagram": "tidak_lengkap", "tiktok": "manual"},
+                          "instagram": "tidak_lengkap", "tiktok": "belum"},
                          {nama: isi["status"] for nama, isi in semua.items()})
         for nama in LAYANAN:
             pesan = self.gagal(409, bos, "POST", f"/api/sambungan/{nama}/ambil")
@@ -150,20 +152,23 @@ class TesTanpaBocor(KasusSambungan):
     def test_rahasia_tidak_muncul_di_mana_pun(self):
         with contextlib.redirect_stderr(io.StringIO()) as log:
             pasang_semua(self.tiruan)
+            self.izinkan_tiktok()
             bos, tim, token = self.pemilik(), self.tim(), self.token()
             konten = self.konten_baru(bos)
             bos.minta("POST", f"/api/berkas?jenis=konten&ref={konten['id']}&nama=a.png", badan=PNG)
             jawaban = self._kumpulkan(bos, tim, token)
             self.tiruan.pasang(META, "/v27.0/act_1234567", (400, {"error": {
                 "code": 190, "message": f"token {ENV['KONTEN_META_TOKEN']} salah"}}))
+            self.tiruan.pasang(TT, TT_AKUN, (401, {"error": {
+                "code": "access_token_invalid", "message": f"token {TOKEN_TT['akses']} salah"}}))
             self.tiruan.r2.status = 403
             jawaban += self._kumpulkan(bos, tim, token)
         disimpan = b"".join(p.read_bytes() for p in self.konfig.data.rglob("*")
-                            if p.is_file() and p.name != "token-instagram.json")
+                            if p.is_file() and p.name not in ("token-instagram.json", "token-tiktok.json"))
         tempat = [*jawaban, log.getvalue().encode(), disimpan, *self.tiruan.r2.objek.values()]
         self.assertIn(b"/api/sambungan", log.getvalue().encode())
         self.assertTrue(any(n.startswith("db/") for n in self.tiruan.r2.objek))
-        for nama, nilai in RAHASIA.items():
+        for nama, nilai in (*RAHASIA.items(), *TOKEN_TT.items()):
             for isi in tempat:
                 self.assertNotIn(nilai.encode(), isi, nama)
 

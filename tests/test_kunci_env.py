@@ -5,7 +5,7 @@ import unittest
 from tiruan import ENV, RAHASIA
 from konten.kunci_env import ADA, KOSONG, TIDAK_LENGKAP, dari_env
 
-LAYANAN = ("r2", "youtube", "instagram", "meta")
+LAYANAN = ("r2", "youtube", "instagram", "tiktok", "meta")
 
 
 class TesKunci(unittest.TestCase):
@@ -30,6 +30,10 @@ class TesKunci(unittest.TestCase):
             ("instagram", {"KONTEN_IG_TOKEN": "pendek"}),
             ("instagram", {"KONTEN_IG_TOKEN": "baris-satu-panjang\r\nX-Sisip: 1 panjang"}),
             ("meta", {**ENV, "KONTEN_META_AKUN": "1234567"}),
+            ("tiktok", {**ENV, "KONTEN_TT_RAHASIA": ""}),
+            ("tiktok", {**ENV, "KONTEN_TT_KUNCI": "pendek"}),
+            ("tiktok", {**ENV, "KONTEN_TT_KUNCI": "ada-tanda-hubung"}),
+            ("tiktok", {**ENV, "KONTEN_TT_RAHASIA": "baris-satu-panjang\r\nX-Sisip: 1"}),
         ):
             with self.subTest(nama=nama, env=sorted(env)):
                 isian = dari_env(env)[nama]
@@ -40,7 +44,7 @@ class TesKunci(unittest.TestCase):
         teks = repr(isian) + str(isian) + "".join(repr(i.nilai) + f"{i.nilai}" for i in isian.values())
         for nilai in (*ENV.values(),):
             self.assertNotIn(nilai, teks)
-        self.assertEqual(5, len(RAHASIA))
+        self.assertEqual(7, len(RAHASIA))
 
 
 if __name__ == "__main__":

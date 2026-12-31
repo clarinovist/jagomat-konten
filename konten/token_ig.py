@@ -3,12 +3,11 @@ hanya berlaku 60 hari, jadi penggantinya harus disimpan. Berkas ini tidak disali
 
 import hashlib
 import json
-import os
 import re
-import secrets
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from . import berkas_rahasia
 from .kunci_env import HURUF_TOKEN
 
 NAMA = "token-instagram.json"
@@ -42,18 +41,7 @@ def _baca(jalur: Path) -> Token | None:
 
 
 def simpan(dir_data: Path, token: Token) -> None:
-    """Tulis atomik; berkasnya tidak pernah sempat terbuka untuk pengguna lain."""
-    sementara = dir_data / f".tmp-{secrets.token_hex(8)}"
-    nomor = os.open(sementara, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    try:
-        with os.fdopen(nomor, "w", encoding="utf-8") as berkas:
-            os.fchmod(berkas.fileno(), 0o600)
-            json.dump(asdict(token), berkas)
-            berkas.flush()
-            os.fsync(berkas.fileno())
-        os.replace(sementara, dir_data / NAMA)
-    finally:
-        sementara.unlink(missing_ok=True)
+    berkas_rahasia.tulis_json(dir_data / NAMA, asdict(token))
 
 
 def muat(dir_data: Path, token_env: str, kini: int) -> Token:

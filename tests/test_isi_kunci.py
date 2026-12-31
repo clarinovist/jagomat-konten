@@ -13,6 +13,7 @@ URUTAN = {
     "r2": ("KONTEN_R2_ID_AKUN", None, "KONTEN_R2_ID_KUNCI", "KONTEN_R2_RAHASIA"),
     "youtube": ("KONTEN_YT_KUNCI", "KONTEN_YT_KANAL"),
     "instagram": ("KONTEN_IG_TOKEN",),
+    "tiktok": ("KONTEN_TT_KUNCI", "KONTEN_TT_RAHASIA"),
     "meta": ("KONTEN_META_TOKEN", "KONTEN_META_AKUN"),
 }
 
@@ -53,6 +54,11 @@ class TesIsiKunci(unittest.TestCase):
         self.assertEqual("jagomat-konten", isian["r2"].nilai.bucket)
         self.assertEqual(["rahasia.env"], [p.name for p in self.folder.iterdir()])
 
+    def test_tiktok_mengingatkan_langkah_izin(self):
+        perintah = "docker compose exec konten python3 kelola.py tiktok"
+        self.assertIn(perintah, self.isi("tiktok").stdout)
+        self.assertNotIn(perintah, self.isi("instagram").stdout)
+
     def test_baris_lain_utuh_dan_yang_lama_diganti(self):
         self.berkas.write_text("# catatan\nLAIN=tetap $HOME 'x'\nexport KONTEN_IG_TOKEN=lama\n"
                                "KONTEN_YT_KUNCI=punya-youtube\nTANPA_AKHIR=1")
@@ -72,7 +78,8 @@ class TesIsiKunci(unittest.TestCase):
             ("meta", [ENV["KONTEN_META_TOKEN"], "1234567"]),
             ("r2", ["bukan-hex"]),
             ("youtube", [ENV["KONTEN_YT_KUNCI"]]),
-            ("tiktok", []),
+            ("threads", []),
+            ("tiktok", ["kunci-bertanda-hubung"]),
         ):
             with self.subTest(layanan=layanan, nilai=len(nilai)):
                 hasil = self.jalankan(layanan, nilai)

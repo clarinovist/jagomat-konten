@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlsplit
 from . import waktu
 from .api_youtube import POLA_ID
 from .konteks_sambungan import nama_publik
-from .salinan_otomatis import Postingan, Sumber
+from .sumber import Postingan, Sumber
 
 PENANDA = "Diambil otomatis dari YouTube."
 TANPA_JUDUL = "Video YouTube"

@@ -6,7 +6,7 @@ import time
 from dataclasses import replace
 from datetime import datetime
 
-from . import db, layanan_insight, salinan_otomatis, sasaran, token_ig, waktu
+from . import arsip_salinan, db, layanan_insight, salinan_otomatis, sasaran, token_ig, waktu
 from .galat import GalatLayanan
 from .graph import VERSI, ambil_json
 from .konteks_sambungan import Konteks, Tarikan, bilangan, daftar_objek, nama_publik
@@ -99,7 +99,7 @@ def _catat_postingan(k: Konteks, media: list[dict]) -> None:
     calon = (postingan(b) for b in media)
     salinan_otomatis.catat_baru(
         k.jalur_db, SUMBER, [p for p in calon if p and p.terbit.date().isoformat() >= batas])
-    salinan_otomatis.arsipkan(k.jalur_db, SUMBER)
+    arsip_salinan.arsipkan(k.jalur_db, SUMBER)
 
 
 def _nilai_metrik(jawab: dict) -> dict:

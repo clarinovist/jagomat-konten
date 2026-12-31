@@ -53,12 +53,16 @@ tanya_layanan() {
     instagram)
       tanya KONTEN_IG_TOKEN 'Token Instagram' "$TOKEN" 20 1000
       ;;
+    tiktok)
+      tanya KONTEN_TT_KUNCI 'Client key TikTok' '^[A-Za-z0-9]+$' 8 64
+      tanya KONTEN_TT_RAHASIA 'Client secret TikTok' "$TOKEN" 16 200
+      ;;
     meta)
       tanya KONTEN_META_TOKEN 'Token Meta (ads_read)' "$TOKEN" 20 1000
       tanya KONTEN_META_AKUN 'ID akun iklan (act_angka)' '^act_[0-9]{1,20}$' 5 24
       ;;
     *)
-      gagal 'Layanan tidak dikenal. Pilih r2, youtube, instagram, atau meta.'
+      gagal 'Layanan tidak dikenal. Pilih r2, youtube, instagram, tiktok, atau meta.'
       ;;
   esac
 }
@@ -91,7 +95,10 @@ tulis() {
   printf '\nTersimpan di %s (mode 600). Agar dipakai, muat ulang container:\n  cd %s && sudo docker compose up -d\n' "$BERKAS" "$folder"
 }
 
-printf 'Layanan (r2, youtube, instagram, meta): ' >&2
+printf 'Layanan (r2, youtube, instagram, tiktok, meta): ' >&2
 IFS= read -r layanan || gagal 'Masukan terputus.'
 tanya_layanan "$layanan"
 tulis
+if [ "$layanan" = tiktok ]; then
+  printf 'Sesudah itu beri izin akun TikTok:\n  sudo docker compose exec konten python3 kelola.py tiktok\n'
+fi
