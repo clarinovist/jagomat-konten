@@ -6,6 +6,8 @@ import time
 from konten import waktu
 
 YT = "youtube.googleapis.com"
+YA = "youtubeanalytics.googleapis.com"
+YA_TOKEN = "oauth2.googleapis.com"
 IG = "graph.instagram.com"
 META = "graph.facebook.com"
 VIDEO = "vidUJI00001"
@@ -51,6 +53,18 @@ def pasang_kanal(tiruan, *halaman: list) -> None:
     tiruan.pasang(YT, "/youtube/v3/playlistItems", daftar)
     tiruan.pasang(YT, "/youtube/v3/videos", lambda p: {
         "items": [semua[v] for v in p.query["id"].split(",") if v in semua]})
+
+
+def laporan(tonton=48.26, subs=3, views=900) -> dict:
+    kolom = ("views", "averageViewPercentage", "subscribersGained")
+    return {"columnHeaders": [{"name": n} for n in kolom], "rows": [[views, tonton, subs]]}
+
+
+def pasang_analitik(tiruan, jawaban=None) -> None:
+    tiruan.pasang(YA_TOKEN, "/token", {"access_token": "ya29.UJI-palsu-akses-0001", "expires_in": 3599})
+    if (YT, "/youtube/v3/channels") not in tiruan.rute:
+        pasang_youtube(tiruan)
+    tiruan.pasang(YA, "/v2/reports", jawaban or laporan())
 
 
 def metrik(**nilai) -> dict:
@@ -115,6 +129,7 @@ def pasang_tiktok(tiruan, *halaman: list, pengikut=654) -> None:
 
 def pasang_semua(tiruan) -> None:
     pasang_youtube(tiruan)
+    pasang_analitik(tiruan)
     pasang_instagram(tiruan)
     pasang_tiktok(tiruan)
     pasang_meta(tiruan)

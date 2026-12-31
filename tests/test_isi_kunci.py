@@ -12,6 +12,7 @@ SKRIP = Path(__file__).resolve().parent.parent / "scripts" / "isi-kunci.sh"
 URUTAN = {
     "r2": ("KONTEN_R2_ID_AKUN", None, "KONTEN_R2_ID_KUNCI", "KONTEN_R2_RAHASIA"),
     "youtube": ("KONTEN_YT_KUNCI", "KONTEN_YT_KANAL"),
+    "analitik": ("KONTEN_YA_ID", "KONTEN_YA_RAHASIA"),
     "instagram": ("KONTEN_IG_TOKEN",),
     "tiktok": ("KONTEN_TT_KUNCI", "KONTEN_TT_RAHASIA"),
     "meta": ("KONTEN_META_TOKEN", "KONTEN_META_AKUN"),
@@ -79,6 +80,7 @@ class TesIsiKunci(unittest.TestCase):
             ("r2", ["bukan-hex"]),
             ("youtube", [ENV["KONTEN_YT_KUNCI"]]),
             ("threads", []),
+            ("analitik", ["bukan-client-id"]),
             ("tiktok", ["kunci-bertanda-hubung"]),
         ):
             with self.subTest(layanan=layanan, nilai=len(nilai)):

@@ -22,7 +22,7 @@ ALASAN = {
 HENTIKAN = ("ditolak", "izin", "kuota")  # panggilan berikutnya pasti gagal juga
 
 
-def _kode(jawaban) -> str:
+def kode_galat(jawaban) -> str:
     """Google menaruh sebabnya di error.errors[].reason atau error.details[].reason."""
     try:
         galat = jawaban.objek()["error"]
@@ -39,7 +39,7 @@ def _minta(k: Konteks, kunci, jalur: str, query) -> dict:
     jawaban = k.jaringan.minta("GET", HOST, f"/youtube/v3/{jalur}", query=query,
                                header={"x-goog-api-key": kunci.kunci})
     if jawaban.status != 200:
-        raise GalatLayanan(_kode(jawaban))
+        raise GalatLayanan(kode_galat(jawaban))
     return jawaban.objek()
 
 

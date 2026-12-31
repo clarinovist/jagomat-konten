@@ -1,5 +1,5 @@
 """YouTube: pengikut, video kanal sebagai konten, serta tayangan, suka, dan komentarnya.
-tonton dan subs perlu OAuth, jadi tetap diisi manual."""
+tonton dan subs perlu izin pemilik kanal, jadi diambil sambung_analitik."""
 
 from . import api_youtube, arsip_salinan, db, layanan_insight, salinan_otomatis, sasaran
 from .konteks_sambungan import Konteks, Tarikan, bilangan, nama_publik

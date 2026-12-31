@@ -172,7 +172,7 @@ RUTE_LAIN = (
 
 RUTE_SAMBUNGAN = (
     _rute("GET", "/api/sambungan", _sambungan()),
-    _rute("POST", "/api/sambungan/(r2|youtube|instagram|tiktok|meta)/ambil",
+    _rute("POST", "/api/sambungan/(r2|youtube|analitik|instagram|tiktok|meta)/ambil",
           _sambungan(lambda p: p.aplikasi.sambungan.ambil_sekarang(p.args[0]))),
 )
 

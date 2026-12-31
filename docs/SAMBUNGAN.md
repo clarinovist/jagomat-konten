@@ -27,7 +27,7 @@ milik root, terpisah dari `.env`. Sesudah itu buka Pengaturan > Sambungan, lalu 
 
 **Memutus:** hapus baris layanan itu (`sudo nano /opt/konten/rahasia.env`), jalankan `sudo docker compose up -d`,
 lalu cabut kuncinya di situs layanan. Untuk Instagram, hapus juga `data/token-instagram.json`; untuk TikTok,
-`data/token-tiktok.json`. Angka yang sudah terambil tetap ada.
+`data/token-tiktok.json`; untuk YouTube Analytics, `data/token-youtube.json`. Angka yang sudah terambil tetap ada.
 
 ## Cloudflare R2
 
@@ -57,8 +57,42 @@ berikutnya. Video yang tidak perlu tampil cukup diarsipkan.
 
 Angka yang sudah diambil dari API tidak bisa diubah manual, berlaku juga untuk Instagram.
 
-Hanya data publik yang dibaca. Lama tonton dan subscriber dari satu video tidak tersedia lewat kunci API, jadi tetap
-diisi manual. Jumlah subscriber dibulatkan oleh YouTube (3 angka penting).
+Hanya data publik yang dibaca. Jumlah subscriber dibulatkan oleh YouTube (3 angka penting). Rata-rata ditonton dan
+subscriber baru per video tidak tersedia lewat kunci API; keduanya diambil lewat YouTube Analytics di bawah. Tanpa
+sambungan itu, keduanya diisi manual.
+
+## YouTube Analytics
+
+Variabel: `KONTEN_YA_ID` (client ID), `KONTEN_YA_RAHASIA` (client secret). Hanya membaca, dengan izin pemilik kanal.
+
+Menyiapkan di [Google Cloud Console](https://console.cloud.google.com/), project yang sama dengan kunci API:
+
+1. **Enable** "YouTube Analytics API". "YouTube Data API v3" juga harus aktif.
+2. **Google Auth Platform** > **Branding**: isi nama aplikasi, email, halaman utama `https://jagomat.id/`, kebijakan
+   privasi `https://jagomat.id/kebijakan-privasi`, dan authorized domain `jagomat.id`. Logo dikosongkan.
+3. **Audience**: **External**, lalu **Publish app** sampai **In production**. Bila dibiarkan **Testing**, izinnya habis
+   setiap 7 hari.
+4. **Clients** > **Create client** > **Web application**, dengan **Authorized redirect URIs** `https://konten.jagomat.id/`
+   (harus sama persis, termasuk garis miring di ujung).
+
+Memasang, sesudah `isi-kunci.sh` terbaru disalin ke server seperti di atas:
+
+```
+ssh -t biznet-sekolahdesain "sudo bash isi-kunci.sh"                                          # pilih analitik
+ssh -t biznet-sekolahdesain "cd /opt/konten && sudo docker compose up -d"
+ssh -t biznet-sekolahdesain "cd /opt/konten && sudo docker compose exec konten python3 kelola.py youtube"
+```
+
+Langkah terakhir menampilkan alamat izin. Buka di browser, pilih akun dan kanal yang benar, centang kedua izin, lalu
+salin seluruh alamat halaman `konten.jagomat.id` yang muncul dan tempel di terminal (tidak tampil). Google bisa
+menampilkan "Google hasn't verified this app": tekan **Advanced**, lalu lanjutkan. Kalau berhasil, tercetak
+`Tersambung ke kanal ...`. Sesudah itu tekan **Ambil sekarang**.
+
+- Izin tidak punya tanggal habis, tetapi berhenti bila dicabut di akun Google atau tidak dipakai 6 bulan. Halaman
+  Sambungan akan menampilkan pesannya; jalankan lagi `kelola.py youtube`.
+- Izin disimpan di `data/token-youtube.json` (0600, tidak disalin ke R2). **Memutus:** hapus berkas itu dan baris
+  `KONTEN_YA_*` di `rahasia.env`, lalu cabut aksesnya di akun Google.
+- Angka YouTube Analytics bisa terlambat beberapa hari, jadi video baru belum langsung terisi.
 
 ## Instagram
 

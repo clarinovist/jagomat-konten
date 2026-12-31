@@ -12,6 +12,7 @@ const LAYANAN = [
   ['r2', 'Cloudflare R2', 'Menyimpan salinan berkas dan data'], ['instagram', 'Instagram', 'Mengambil insight dan followers'],
   ['tiktok', 'TikTok', 'Mengambil video, tayangan, suka, komentar, dibagikan, dan pengikut'],
   ['youtube', 'YouTube', 'Mengambil tayangan, suka, komentar, dan subscriber'],
+  ['analitik', 'YouTube Analytics', 'Mengambil rata-rata ditonton dan subscriber baru per video'],
   ['meta', 'Meta Ads', 'Mengambil hasil iklan, hanya membaca'],
 ];
 const TANDA = {

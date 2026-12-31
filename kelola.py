@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Perintah pengelolaan: siapkan, akun, sandi, token, impor, tiktok."""
+"""Perintah pengelolaan: siapkan, akun, sandi, token, impor, tiktok, youtube."""
 
 import argparse
 import getpass
@@ -7,7 +7,7 @@ import os
 import sqlite3
 import sys
 
-from konten import auth, db, impor, izin_tiktok, kunci_env, layanan_akun, skema
+from konten import auth, db, impor, izin_tiktok, izin_youtube, kunci_env, layanan_akun, skema
 from konten.galat import Galat
 from konten.jaringan import Jaringan
 from konten.konfig import dari_env
@@ -67,6 +67,12 @@ def _tiktok(konfig, con, opsi) -> int:
     return 0
 
 
+def _youtube(konfig, con, opsi) -> int:
+    isian = kunci_env.dari_env(opsi.env)["analitik"]
+    izin_youtube.jalankan(konfig.data, isian, opsi.jaringan)
+    return 0
+
+
 def pengurai() -> argparse.ArgumentParser:
     utama = argparse.ArgumentParser(prog="kelola.py", description="Kelola dashboard konten.")
     sub = utama.add_subparsers(dest="perintah", required=True)
@@ -83,6 +89,7 @@ def pengurai() -> argparse.ArgumentParser:
     isi.add_argument("berkas")
     isi.set_defaults(jalankan=_impor)
     sub.add_parser("tiktok", help="beri izin akun TikTok").set_defaults(jalankan=_tiktok)
+    sub.add_parser("youtube", help="beri izin YouTube Analytics").set_defaults(jalankan=_youtube)
     return utama
 
 

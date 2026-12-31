@@ -5,7 +5,7 @@ import sys
 import threading
 import traceback
 
-from . import db, sambung_instagram, sambung_meta, sambung_r2, sambung_tiktok, sambung_youtube
+from . import db, sambung_analitik, sambung_instagram, sambung_meta, sambung_r2, sambung_tiktok, sambung_youtube
 from . import sambungan_status, sambungan_tampil
 from .galat import Galat, GalatLayanan
 from .kunci_env import ADA
@@ -13,6 +13,7 @@ from .kunci_env import ADA
 # Urutan tarikan berkala: R2 terakhir karena bisa lama.
 TARIKAN = {
     "youtube": sambung_youtube.ambil,
+    "analitik": sambung_analitik.ambil,  # sesudah YouTube, yang membuat kontennya
     "instagram": sambung_instagram.ambil,
     "tiktok": sambung_tiktok.ambil,  # sesudah Instagram, yang caption-nya utuh
     "meta": sambung_meta.ambil,

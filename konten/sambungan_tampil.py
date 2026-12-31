@@ -5,7 +5,7 @@ from datetime import date
 from .galat import PESAN_LAYANAN
 from .kunci_env import KOSONG, TIDAK_LENGKAP
 
-URUTAN = ("r2", "instagram", "tiktok", "youtube", "meta")
+URUTAN = ("r2", "instagram", "tiktok", "youtube", "analitik", "meta")
 PERINGATAN = {
     "token_habis": "Token habis tanggal {}. Buat token baru lalu pasang di server.",
     "izin_habis": "Izin TikTok habis tanggal {}. Jalankan ulang langkah izin di server.",

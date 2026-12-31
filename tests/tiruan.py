@@ -7,7 +7,7 @@ import time
 from dataclasses import dataclass
 
 from bantu import KasusServer
-from konten import token_tiktok
+from konten import token_analitik, token_tiktok
 from konten.galat import GalatLayanan
 from konten.jaringan import Jawaban
 from konten.kunci_env import dari_env
@@ -18,15 +18,18 @@ RAHASIA = {
     "KONTEN_YT_KUNCI": "kunciYT-UJI-palsu-00000000",
     "KONTEN_IG_TOKEN": "tokenIG-UJI-palsu-000000000",
     "KONTEN_META_TOKEN": "tokenMeta-UJI-palsu-0000000",
+    "KONTEN_YA_RAHASIA": "GOCSPX-UJI-palsu-000000",
     "KONTEN_TT_KUNCI": "kunciTTujiPalsu000000",
     "KONTEN_TT_RAHASIA": "rahasiaTT-UJI-palsu-000000",
 }
 # Bentuk token TikTok memuat "!" dan "*".
 TOKEN_TT = {"akses": "act.UJI-palsu-akses!0001*va", "segar": "rft.UJI-palsu-segar!0001*va"}
+TOKEN_YA = {"akses": "ya29.UJI-palsu-akses-0001", "segar": "1//UJI-palsu-segar-0001"}
 ENV = {
     **RAHASIA,
     "KONTEN_R2_ID_AKUN": "0123456789abcdef" * 2,
     "KONTEN_YT_KANAL": "@kanaluji",
+    "KONTEN_YA_ID": "123456789012-ujipalsu0000000000.apps.googleusercontent.com",
     "KONTEN_META_AKUN": "act_1234567",
 }
 
@@ -141,6 +144,10 @@ class KasusSambungan(KasusServer):
         token = token_tiktok.Token(token_tiktok.asal(kunci), TOKEN_TT["akses"], kini + akses_sisa,
                                    TOKEN_TT["segar"], kini + segar_sisa)
         token_tiktok.simpan(self.konfig.data, token)
+
+    def izinkan_analitik(self) -> None:
+        """Berkas izin seperti sesudah `kelola.py youtube`."""
+        token_analitik.simpan(self.konfig.data, dari_env(ENV)["analitik"].nilai, TOKEN_YA["segar"])
 
     def ambil(self, klien, nama: str) -> dict:
         return self.ok(klien, "POST", f"/api/sambungan/{nama}/ambil")["sambungan"][nama]

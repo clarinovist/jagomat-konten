@@ -6,10 +6,10 @@ import threading
 import unittest
 
 from bantu import PNG
-from tiruan import ENV, RAHASIA, TOKEN_TT, KasusSambungan
+from tiruan import ENV, RAHASIA, TOKEN_TT, TOKEN_YA, KasusSambungan
 from tiruan_layanan import META, TT, TT_AKUN, YT, pasang_semua
 
-LAYANAN = ("r2", "youtube", "instagram", "tiktok", "meta")
+LAYANAN = ("r2", "youtube", "analitik", "instagram", "tiktok", "meta")
 
 
 class TesIzin(KasusSambungan):
@@ -39,6 +39,7 @@ class TesStatus(KasusSambungan):
     def test_menunggu_lalu_tersambung_hanya_sesudah_berhasil(self):
         pasang_semua(self.tiruan)
         self.izinkan_tiktok()
+        self.izinkan_analitik()
         bos, sari = self.pemilik(), self.tim()
         self.assertEqual("menunggu", self.status(bos, "youtube")["status"])
         self.assertEqual("menunggu", self.status(bos, "tiktok")["status"])
@@ -110,6 +111,7 @@ class TesStatus(KasusSambungan):
     def test_selain_pemilik_hanya_boolean(self):
         pasang_semua(self.tiruan)
         self.izinkan_tiktok()
+        self.izinkan_analitik()
         bos = self.pemilik()
         for nama in LAYANAN:
             self.ambil(bos, nama)
@@ -128,7 +130,7 @@ class TesBelumDipasang(KasusSambungan):
         bos = self.pemilik()
         semua = self.ok(bos, "GET", "/api/sambungan")["sambungan"]
         self.assertEqual({"r2": "belum", "meta": "belum", "youtube": "tidak_lengkap",
-                          "instagram": "tidak_lengkap", "tiktok": "belum"},
+                          "instagram": "tidak_lengkap", "tiktok": "belum", "analitik": "belum"},
                          {nama: isi["status"] for nama, isi in semua.items()})
         for nama in LAYANAN:
             pesan = self.gagal(409, bos, "POST", f"/api/sambungan/{nama}/ambil")
@@ -153,6 +155,7 @@ class TesTanpaBocor(KasusSambungan):
         with contextlib.redirect_stderr(io.StringIO()) as log:
             pasang_semua(self.tiruan)
             self.izinkan_tiktok()
+            self.izinkan_analitik()
             bos, tim, token = self.pemilik(), self.tim(), self.token()
             konten = self.konten_baru(bos)
             bos.minta("POST", f"/api/berkas?jenis=konten&ref={konten['id']}&nama=a.png", badan=PNG)
@@ -164,11 +167,11 @@ class TesTanpaBocor(KasusSambungan):
             self.tiruan.r2.status = 403
             jawaban += self._kumpulkan(bos, tim, token)
         disimpan = b"".join(p.read_bytes() for p in self.konfig.data.rglob("*")
-                            if p.is_file() and p.name not in ("token-instagram.json", "token-tiktok.json"))
+                            if p.is_file() and not p.name.startswith("token-"))
         tempat = [*jawaban, log.getvalue().encode(), disimpan, *self.tiruan.r2.objek.values()]
         self.assertIn(b"/api/sambungan", log.getvalue().encode())
         self.assertTrue(any(n.startswith("db/") for n in self.tiruan.r2.objek))
-        for nama, nilai in (*RAHASIA.items(), *TOKEN_TT.items()):
+        for nama, nilai in (*RAHASIA.items(), *TOKEN_TT.items(), *TOKEN_YA.items()):
             for isi in tempat:
                 self.assertNotIn(nilai.encode(), isi, nama)
 

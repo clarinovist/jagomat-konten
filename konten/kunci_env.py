@@ -44,6 +44,13 @@ class KunciTiktok(_Tersamar):
 
 
 @dataclass(frozen=True, repr=False)
+class KunciAnalitik(_Tersamar):
+    """Client OAuth Google; izin pemilik kanal disimpan terpisah (token_analitik)."""
+    id_klien: str
+    rahasia: str
+
+
+@dataclass(frozen=True, repr=False)
 class KunciMeta(_Tersamar):
     token: str
     akun: str
@@ -73,6 +80,10 @@ SPEK = {
     "tiktok": (KunciTiktok, {
         "kunci": ("KONTEN_TT_KUNCI", r"[A-Za-z0-9]{8,64}", ""),
         "rahasia": ("KONTEN_TT_RAHASIA", HURUF_TOKEN + "{16,200}", ""),
+    }),
+    "analitik": (KunciAnalitik, {
+        "id_klien": ("KONTEN_YA_ID", r"[0-9]{6,20}-[a-z0-9]{10,64}\.apps\.googleusercontent\.com", ""),
+        "rahasia": ("KONTEN_YA_RAHASIA", HURUF_TOKEN + "{16,200}", ""),
     }),
     "meta": (KunciMeta, {
         "token": ("KONTEN_META_TOKEN", HURUF_TOKEN + "{20,1000}", ""),

@@ -23,6 +23,8 @@ PESAN_LAYANAN = {
     "jawaban": "Jawaban layanan tidak terbaca.",
     "permintaan": "Layanan menolak permintaan.",
     "dalam": "Terjadi kesalahan di server saat mengambil data.",
+    "izin_analitik": "Izin YouTube Analytics belum diberikan atau sudah dicabut. Jalankan langkah izin di server.",
+    "analitik_kosong": "Belum ada angka dari YouTube Analytics. Pastikan izinnya dari akun pemilik kanal.",
     "izin_tiktok": "Izin akun TikTok belum diberikan. Jalankan langkah izin di server.",
 }
 

@@ -23,7 +23,7 @@ class TesBawaan(KasusAturan):
         self.assertNotIn("pengaturan", hasil)
         self.assertNotIn("target", hasil)
         self.assertEqual({f: None for f in FITUR}, hasil["aturan_diubah"])
-        self.assertEqual({"r2", "instagram", "tiktok", "youtube", "meta"}, set(hasil["sambungan"]))
+        self.assertEqual({"r2", "instagram", "tiktok", "youtube", "analitik", "meta"}, set(hasil["sambungan"]))
         self.assertFalse(any(hasil["sambungan"].values()))
         self.assertEqual({"terpakai_byte": 0, "jumlah": 0}, hasil["penyimpanan"])
 
