@@ -51,6 +51,10 @@ Variabel: `KONTEN_YT_KUNCI`, `KONTEN_YT_KANAL` (`@nama` atau ID `UC...`).
 3. Buka kuncinya > **API restrictions** > **Restrict key** > pilih **YouTube Data API v3** saja. Bila ingin lebih
    sempit, batasi juga ke alamat IP keluar server.
 
+Semua video publik di kanal masuk sendiri sebagai konten Video soal yang sudah tayang, termasuk Shorts. Untuk video yang
+sudah ada jadwalnya, tempel link-nya di konten itu dan tandai Sudah tayang; salinan otomatisnya diarsipkan pada tarikan
+berikutnya. Video yang tidak perlu tampil cukup diarsipkan.
+
 Hanya data publik yang dibaca. Lama tonton dan subscriber dari satu video tidak tersedia lewat kunci API, jadi tetap
 diisi manual. Jumlah subscriber dibulatkan oleh YouTube (3 angka penting).
 

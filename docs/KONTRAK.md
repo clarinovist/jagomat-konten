@@ -155,10 +155,13 @@ Tarikan: satu utas latar tiap 6 jam (pertama beberapa detik sesudah server mulai
 "Ambil sekarang" menunggu maksimal 20 detik, sisanya diteruskan di belakang (`sedang` true). Host tetap di kode, hanya HTTPS,
 tanpa mengikuti pengalihan, dengan batas waktu dan ukuran jawaban.
 
-- **Sasaran insight:** konten tidak diarsipkan, status `Sudah tayang`, link cocok, `tgl` dalam 90 hari.
+- **Sasaran insight:** konten tidak diarsipkan, status `Sudah tayang`, link cocok, `tgl` dalam 90 hari (YouTube: semua umur).
 - **Penggabungan:** hanya angka yang didapat yang menimpa nilai terakhir; kosong tidak menimpa, dan 0 tidak menimpa angka > 0.
   Kolom manual (yt tonton dan subs, ig story ketuk) tetap. Berlaku juga untuk pengikut.
-- **YouTube:** view, like, komen, dan followers yt (dibulatkan YouTube).
+- **YouTube:** view, like, komen, dan followers yt (dibulatkan YouTube). Video publik di daftar unggahan kanal yang belum
+  ditautkan di konten mana pun (termasuk draf dan arsip) dibuat menjadi konten `soal` berstatus `Sudah tayang`, bertanggal
+  terbit WIB, dengan catatan "Diambil otomatis dari YouTube.". Selama catatan itu tidak diubah, konten tersebut diarsipkan
+  begitu video yang sama ditautkan di konten lain yang sudah tayang. Yang diarsipkan tidak dibuat ulang.
 - **Instagram:** reach, view, like, komen, simpan, bagi, followers ig, story view dan balas untuk hari ini. Metrik yang ditolak
   dilewati satu per satu. Token diperpanjang bila lebih dari 7 hari; hasilnya di `data/token-instagram.json` (0600) bersama SHA-256
   token env asalnya, dan diabaikan bila token env diganti.

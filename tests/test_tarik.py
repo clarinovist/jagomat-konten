@@ -79,14 +79,15 @@ class TesYoutube(KasusTarik):
             self.ambil(self.bos, "youtube")
             self.assertEqual(awal, self.angka(nomor, "yt"), jawaban)
 
-    def test_hanya_yang_sudah_tayang_dan_baru(self):
+    def test_hanya_yang_sudah_tayang_semua_umur(self):
         pasang_youtube(self.tiruan)
         lama = self.tayang("yt", "https://youtu.be/vidUJI00002", tgl="2020-01-01")
         draf = self.tayang("yt", "https://youtu.be/vidUJI00003", status="Draf")
         asing = self.tayang("yt", "https://contoh.com/vidUJI00004")
         self.ambil(self.bos, "youtube")
-        self.assertEqual([None] * 3, [self.angka(n, "yt") for n in (lama, draf, asing)])
-        self.assertEqual(1, len(self.tiruan.ke(YT)))  # hanya kanal
+        self.assertEqual(900, self.angka(lama, "yt")["view"])
+        self.assertEqual([None] * 2, [self.angka(n, "yt") for n in (draf, asing)])
+        self.assertEqual(["vidUJI00002"], [p.query["id"] for p in self.tiruan.ke(YT) if "id" in p.query])
 
     def test_maksimal_50_id_per_panggilan(self):
         pasang_youtube(self.tiruan)
@@ -123,6 +124,11 @@ class TesInstagram(KasusTarik):
                          self.angka(self.nomor, "ig"))
         self.assertEqual([321], self.pengikut("ig"))
         self.assertEqual({"GET"}, {p.metode for p in self.tiruan.panggilan})
+
+    def test_lebih_dari_90_hari_tidak_diambil(self):
+        lama = self.tayang("ig", f"https://www.instagram.com/p/{KODE_IG}/", tgl="2020-01-01")
+        self.ambil(self.bos, "instagram")
+        self.assertIsNone(self.angka(lama, "ig"))
 
     def test_metrik_yang_ditolak_dilewati_satu_per_satu(self):
         def jawab(panggilan):

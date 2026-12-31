@@ -6,6 +6,7 @@ YT = "youtube.googleapis.com"
 IG = "graph.instagram.com"
 META = "graph.facebook.com"
 VIDEO = "vidUJI00001"
+UNGGAHAN = "UU" + "a" * 22
 KODE_IG = "KODEuji001"
 
 
@@ -16,6 +17,30 @@ def pasang_youtube(tiruan, angka=None, pelanggan="1230") -> None:
     tiruan.pasang(YT, "/youtube/v3/channels", kanal)
     tiruan.pasang(YT, "/youtube/v3/videos", lambda p: {
         "items": [{"id": v, "statistics": angka} for v in p.query["id"].split(",")]})
+
+
+def butir_video(kode: str, terbit="2026-01-05T03:30:00Z", judul="Video uji", privasi="public",
+                siaran="none", view="900") -> dict:
+    return {"id": kode, "snippet": {"title": judul, "publishedAt": terbit, "liveBroadcastContent": siaran},
+            "status": {"privacyStatus": privasi}, "statistics": {"viewCount": view, "likeCount": "40"}}
+
+
+def pasang_kanal(tiruan, *halaman: list) -> None:
+    """Tiap halaman = daftar butir_video, urut seperti daftar unggahan kanal."""
+    pasang_youtube(tiruan)
+    kanal = {**tiruan.rute[(YT, "/youtube/v3/channels")]["items"][0],
+             "contentDetails": {"relatedPlaylists": {"uploads": UNGGAHAN}}}
+    tiruan.pasang(YT, "/youtube/v3/channels", {"items": [kanal]})
+    semua = {b["id"]: b for isi in halaman for b in isi}
+
+    def daftar(panggilan):
+        nomor = int(panggilan.query.get("pageToken", 0))
+        lanjut = {"nextPageToken": str(nomor + 1)} if nomor + 1 < len(halaman) else {}
+        return {"items": [{"contentDetails": {"videoId": b["id"]}} for b in halaman[nomor]], **lanjut}
+
+    tiruan.pasang(YT, "/youtube/v3/playlistItems", daftar)
+    tiruan.pasang(YT, "/youtube/v3/videos", lambda p: {
+        "items": [semua[v] for v in p.query["id"].split(",") if v in semua]})
 
 
 def metrik(**nilai) -> dict:
