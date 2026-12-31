@@ -161,7 +161,7 @@ async function rentangDanKalender(kini) {
   await tidur(900);
   cek('rentang beserta pembandingnya memundurkan jendela', /semua\?sejak=/.test(await jalur()), await jalur());
   const baris = () => h.nilai(`document.querySelectorAll('.w-ig .rank .r').length`);
-  cek('peringkat diringkas jadi 10', (await baris()) === 10, await baris());
+  cek('peringkat diringkas jadi 5', (await baris()) === 5, await baris());
   if (await h.ada('[data-aksi="semua-peringkat"][data-v="ig"]')) await h.klik('[data-aksi="semua-peringkat"][data-v="ig"]');
   cek('semua peringkat bisa dibuka', (await baris()) > 40, await baris());
   await h.segar();

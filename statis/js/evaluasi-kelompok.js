@@ -21,7 +21,11 @@ function hitung(waktu) {
 
 export function kartuKelompok(waktu) {
   const semua = hitung(waktu);
-  if (!semua.length) return '';
+  const tanpa = data().konten.some((c) => !c.kelompok && dalamRentang(c.tgl, waktu) && DINILAI.includes(c.label));
+  if (!semua.length) {
+    return tanpa ? `<section class="kartu ringkas"><h2>Topik mana yang paling berhasil?</h2>
+      <p class="mt8">Belum bisa dihitung karena kontennya belum diberi kelompok. Buka kontennya, tekan Ubah jadwal, lalu pilih Kelompok.</p></section>` : '';
+  }
   const baris = (ui().rk ? semua : semua.slice(0, RINGKAS))
     .map((r) => `<tr><td>${esc(r.nama)}</td><td>${r.dinilai}</td><td>${r.menang}</td></tr>`).join('');
   const lagi = semua.length > RINGKAS

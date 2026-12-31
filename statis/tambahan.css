@@ -60,3 +60,12 @@ fieldset.polos{border:0;margin:0;padding:0;min-width:0}
 .baris small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 @media(max-width:820px){nav a.pengguna,nav .keluar{display:none}nav svg.logo{display:none}.pilih .hp{display:inline-flex}}
 @media(max-width:600px){dl.hasil-iklan{grid-template-columns:repeat(2,minmax(0,1fr))}.atr.sambung>div{grid-template-columns:minmax(0,1fr)}dialog{width:calc(100vw - 16px);max-width:none;padding:14px}.hr{gap:2px}.kartu{padding:16px}.juara{gap:18px}}
+.ikhtisar{display:flex;gap:20px;align-items:center;background:var(--tealmuda);border-color:transparent}.ikhtisar img{flex:none;object-fit:contain}.ikhtisar>div{flex:1}.ikhtisar dl{margin:0;grid-template-columns:repeat(4,minmax(0,1fr))}.ikhtisar dd{font-size:30px;line-height:1.2}
+.temuan-kartu{margin:26px 0 18px}
+.temuan-isi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+.temuan{display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:var(--kartu);border:1px solid var(--garis);border-radius:20px;padding:20px}.temuan p{font-size:15px;overflow-wrap:anywhere}.temuan .tombol{margin-top:auto}
+.angka-temuan{font-family:var(--judul);font-weight:800;font-size:28px;line-height:1.15;color:var(--teal)}
+.rank .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;min-height:44px;padding:8px;border:0;border-radius:12px;background:none;text-align:left;font-size:15px;cursor:pointer}.rank .r:hover{background:var(--bg)}.rank .r .bar{display:block;height:8px}.rank .r .pil,.rank .r b{justify-self:end}.rank{gap:6px;align-content:start}
+.jd{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-weight:600}
+.sebab{margin-top:16px}.sebab ul{margin:4px 0 0;padding-left:18px;font-size:14px;color:var(--redup)}
+@media(max-width:600px){.ikhtisar{align-items:flex-start;gap:12px}.ikhtisar img{width:52px;height:52px}.ikhtisar dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
